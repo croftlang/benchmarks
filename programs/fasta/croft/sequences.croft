@@ -26,7 +26,7 @@ context Sequences {
   fn cumulative(letters: List<String>, chances: List<Float>): List<Weighted> =
     letters.map(l -> Weighted {
       letter: l,
-      below: chances.take(letters.index_of(l).unwrap_or(0) + 1).fold(0.0, (total, c) -> total + c),
+      below: chances.take(letters.index_of(l).unwrap_or(0) + 1).fold(0.0, (total, c) -> total + c) * IM.to_float(),
     })
 
   fn iub(): List<Weighted> = cumulative(
@@ -61,8 +61,8 @@ context Sequences {
 
     // `count` letters picked by weight, a line at a time. Gives back the
     // generator's last number, for the next sequence to carry on from.
-    fn random(count: Int, letters: List<Weighted> where Length(0, 15), seed: Int): Int = {
-      let last = seed
+    fn random(count: Int, letters: List<Weighted> where Length(0, 15), seed: Int where Range(0, IM - 1)): Int where Range(0, IM - 1) = {
+      let last: Int where Range(0, IM - 1) = seed
       let left = count
       loop {
         if left <= 0 {
@@ -72,7 +72,7 @@ context Sequences {
         let line: String where Length(0, LINE) = ""
         loop (let i where Range(1, length)) {
           set last = (last * IA + IC) % IM
-          let r = last.to_float() / IM.to_float()
+          let r = last.to_float()
           let picked = letters.find(w -> r < w.below).map(w -> w.letter)
           set line = line + picked.unwrap_or(letters.last().map(w -> w.letter).unwrap_or("a"))
         }

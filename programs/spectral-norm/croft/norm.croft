@@ -10,13 +10,13 @@ context Norm {
   const MOST: Int = 5500
 
   // A's entry at row i and column j, counting from 0.
-  fn entry(i: Int, j: Int): Float = 1.0 / ((i + j) * (i + j + 1) / 2 + i + 1).to_float()
+  fn entry(i: Int where Range(0, MOST), j: Int where Range(0, MOST)): Float = 1.0 / ((i + j) * (i + j + 1) / 2 + i + 1).to_float()
 
   service Matrix {
     export { spectral_norm }
 
     // A times v.
-    fn times(v: List<Float> where Length(0, MOST), n: Int): List<Float> where Length(0, MOST) = {
+    fn times(v: List<Float> where Length(0, MOST), n: Int where Range(1, MOST)): List<Float> where Length(0, MOST) = {
       let result: List<Float> where Length(0, MOST) = []
       loop (let i where Range(0, n - 1)) {
         let sum = 0.0
@@ -29,7 +29,7 @@ context Norm {
     }
 
     // A's transpose times v.
-    fn transposed_times(v: List<Float> where Length(0, MOST), n: Int): List<Float> where Length(0, MOST) = {
+    fn transposed_times(v: List<Float> where Length(0, MOST), n: Int where Range(1, MOST)): List<Float> where Length(0, MOST) = {
       let result: List<Float> where Length(0, MOST) = []
       loop (let i where Range(0, n - 1)) {
         let sum = 0.0
