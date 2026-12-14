@@ -1,0 +1,77 @@
+# How each language builds and runs a program.
+#
+# Commands run in the program's build folder, build/<problem>/<language>.
+# {src} is the program's source file, {name} its file name without the
+# extension, {out} the executable to build, and {n} the problem size.
+# `version` prints the toolchain's version for the results.
+#
+# Flags follow the Benchmarks Game's own make and command lines, with its
+# `-march=ivybridge` swapped for `-march=native`.
+
+[c]
+name = "C"
+file = "{file}.c"
+version = "clang --version"
+build = "clang -pipe -Wall -O3 -fomit-frame-pointer -march=native {src} -o {out} -lm"
+run = "./{out} {n}"
+
+[cpp]
+name = "C++"
+file = "{file}.cpp"
+version = "clang++ --version"
+build = "clang++ -pipe -O3 -fomit-frame-pointer -march=native -std=c++17 {src} -o {out}"
+run = "./{out} {n}"
+
+[rust]
+name = "Rust"
+file = "main.rs"
+version = "rustc --version"
+build = "rustc -C opt-level=3 -C target-cpu=native -C codegen-units=1 {src} -o {out}"
+run = "./{out} {n}"
+
+[go]
+name = "Go"
+file = "main.go"
+version = "go version"
+build = "go build -o {out} {src}"
+run = "./{out} {n}"
+
+[java]
+name = "Java"
+file = "{file}.java"
+version = "java -version"
+build = "javac -d . {src}"
+run = "java -cp . {name} {n}"
+
+[scala]
+name = "Scala"
+file = "{file}.scala"
+version = "scala --version"
+build = "cp {src} . && scala --power package {name}.scala --assembly -o {out}.jar --server=false -f"
+run = "java -jar {out}.jar {n}"
+
+[ada]
+name = "Ada"
+file = "{file}.ada"
+version = "gnatmake --version"
+build = "gnatchop -r -w {src} . && gnatmake -O3 -fomit-frame-pointer -march=native -gnatn2 -f {name}.adb -o {out}"
+run = "./{out} {n}"
+
+[javascript]
+name = "JavaScript"
+file = "{file}.js"
+version = "node --version"
+run = "node {src} {n}"
+
+[python]
+name = "Python"
+file = "{file}.py"
+version = "python3 --version"
+run = "python3 -OO {src} {n}"
+
+[php]
+name = "PHP"
+file = "{file}.php"
+version = "php --version"
+run = "php -n -d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M {src} {n}"
+

@@ -1,0 +1,35 @@
+# The problems, from the Benchmarks Game.
+#
+# `check` is a small size whose output the Benchmarks Game publishes, kept in
+# expected/<problem>/<check>.out. Every program has to print exactly that.
+# `size` is the size that's timed. At that size every program has to print
+# the same output as the C program.
+#
+# The sizes are picked so that the C program takes about a second or two.
+# fasta's is the Benchmarks Game's own; the others are smaller than its, so
+# that Python and PHP finish in a couple of minutes on one core.
+
+[fannkuch-redux]
+file = "fannkuchredux"
+check = 7
+size = 11
+
+[fasta]
+file = "fasta"
+check = 1000
+size = 25000000
+
+[mandelbrot]
+file = "mandelbrot"
+check = 200
+size = 4000
+
+[nbody]
+file = "nbody"
+check = 1000
+size = 20000000
+
+[spectral-norm]
+file = "spectralnorm"
+check = 100
+size = 4000

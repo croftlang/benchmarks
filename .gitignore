@@ -1,0 +1,6 @@
+build/
+results/*.json.tmp
+local.toml
+.DS_Store
+.scala-build/
+.bsp/

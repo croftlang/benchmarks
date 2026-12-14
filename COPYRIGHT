@@ -1,0 +1,26 @@
+Short version for non-lawyers:
+
+The Croft benchmarks are dual-licensed under Apache 2.0 and MIT terms, except
+for the programs from other benchmark suites, which keep their own licences.
+
+They are Copyright (c) The Croft Project Contributors.
+
+Longer version:
+
+Copyrights in the Croft project are retained by their contributors. No
+copyright assignment is required to contribute to the Croft project.
+
+Some files include explicit copyright notices and/or license notices.
+For full authorship information, see the version control history.
+
+The programs under `programs/` taken from the Computer Language Benchmarks
+Game, and the translations of them, are licensed under its Revised BSD
+license <LICENSE-BENCHMARKS-GAME>. The program taken from Programming Language
+Benchmarks is licensed under its MIT license
+<LICENSE-PROGRAMMING-LANGUAGE-BENCHMARKS>. programs/README.md lists which
+program came from where.
+
+Except as otherwise noted, the Croft benchmarks are licensed under the Apache
+License, Version 2.0 <LICENSE-APACHE> or
+<http://www.apache.org/licenses/LICENSE-2.0> or the MIT license <LICENSE-MIT>
+or <http://opensource.org/licenses/MIT>, at your option.

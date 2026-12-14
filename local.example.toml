@@ -1,0 +1,11 @@
+# Copy to local.toml and change for your machine. bench.py puts these
+# folders at the front of PATH before it builds or runs anything.
+path = [
+  "/opt/homebrew/bin",
+  "/opt/homebrew/opt/openjdk/bin",
+  "~/.local/share/alire/toolchains/gnat_native_16.2.0_832e08ad/bin",
+  "~/.nvm/versions/node/v26.13.0/bin",
+]
+
+[environment]
+JAVA_HOME = "/opt/homebrew/opt/openjdk"
