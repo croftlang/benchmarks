@@ -1,0 +1,61 @@
+// The Computer Language Benchmarks Game's mandelbrot, in Croft: draws the
+// Mandelbrot set from -1.5-i to 0.5+i on an n by n bitmap, writing it as a
+// portable bitmap (PBM P4) file, eight points to a byte, as in the other
+// languages' programs.
+context Plot {
+  export { Drawing }
+
+  import { pow } from Std.Numbers
+
+  // The widest bitmap the program takes, which sizes a row's bytes.
+  const MOST: Int = 16000
+  const ITERATIONS: Int = 50
+
+  service Drawing {
+    export { draw }
+    calls { Console }
+
+    // Whether the point stays near 0 for every iteration.
+    fn inside(cr: Float, ci: Float): Bool = {
+      let zr = 0.0
+      let zi = 0.0
+      let tr = 0.0
+      let ti = 0.0
+      loop (let i where Range(1, ITERATIONS)) {
+        if tr + ti > 4.0 {
+          break
+        }
+        set zi = 2.0 * zr * zi + ci
+        set zr = tr - ti + cr
+        set tr = zr * zr
+        set ti = zi * zi
+      }
+      tr + ti <= 4.0
+    }
+
+    fn draw(n: Int where Range(8, MOST)) = {
+      Console.write("P4\n{n} {n}\n")
+      let size = n.to_float()
+      loop (let y where Range(0, n - 1)) {
+        let ci = 2.0 * y.to_float() / size - 1.0
+        let row: Bytes where Length(0, MOST / 8) = []
+        let bits = 0
+        loop (let x where Range(0, n - 1)) {
+          let cr = 2.0 * x.to_float() / size - 1.5
+          set bits = bits * 2
+          if inside(cr, ci) {
+            set bits = bits + 1
+          }
+          if x % 8 == 7 {
+            set row = row.add(bits)
+            set bits = 0
+          }
+        }
+        if n % 8 != 0 {
+          set row = row.add(bits * pow(2, 8 - n % 8))
+        }
+        Console.write_bytes(row)
+      }
+    }
+  }
+}

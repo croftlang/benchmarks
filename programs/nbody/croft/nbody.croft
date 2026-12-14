@@ -1,0 +1,11 @@
+domain NBody {
+  contexts { Planets }
+  import { Orbits, starting_bodies, offset_momentum } from Planets
+  import { to_int } from Std.Text
+  calls { Console, Arguments }
+} = {
+  let steps = Arguments.all().get(0).unwrap_or("1000").to_int().unwrap_or(1000)
+  let bodies = offset_momentum(starting_bodies())
+  Console.print("{Orbits.energy(bodies):.9}")
+  Console.print("{Orbits.energy(Orbits.advance(bodies, steps)):.9}")
+}

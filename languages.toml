@@ -1,8 +1,9 @@
 # How each language builds and runs a program.
 #
 # Commands run in the program's build folder, build/<problem>/<language>.
-# {src} is the program's source file, {name} its file name without the
-# extension, {out} the executable to build, and {n} the problem size.
+# {src} is the program's source file, {dir} the folder it's in, {name} its
+# file name without the extension, {out} the executable to build, {check}
+# the problem's check size and {n} the size to run.
 # `version` prints the toolchain's version for the results.
 #
 # Flags follow the Benchmarks Game's own make and command lines, with its
@@ -75,3 +76,23 @@ file = "{file}.php"
 version = "php --version"
 run = "php -n -d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M {src} {n}"
 
+
+# Croft builds a program only as part of `croft run`, so the build runs it
+# once at the check size, with its output thrown away. The folder is copied
+# first because croft writes its C into target/ beside the source.
+[croft]
+name = "Croft"
+file = "croft.toml"
+version = "croft --version"
+build = "cp -R {dir}/. . && croft run . --target desktop -- {check} > /dev/null"
+run = "./target/croft/desktop/{out} {n}"
+binary = "target/croft/desktop/{out}"
+
+[croft-unchecked]
+name = "Croft, checks off"
+folder = "croft"
+file = "croft.toml"
+version = "croft --version"
+build = "cp -R {dir}/. . && croft run . --target unchecked -- {check} > /dev/null"
+run = "./target/croft/unchecked/{out} {n}"
+binary = "target/croft/unchecked/{out}"

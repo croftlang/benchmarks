@@ -1,0 +1,9 @@
+domain SpectralNorm {
+  contexts { Norm }
+  import { Matrix } from Norm
+  import { to_int } from Std.Text
+  calls { Console, Arguments }
+} = {
+  let n = Arguments.all().get(0).unwrap_or("100").to_int().unwrap_or(100)
+  Console.print("{Matrix.spectral_norm(n):.9}")
+}

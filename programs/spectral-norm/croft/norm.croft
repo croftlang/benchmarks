@@ -1,0 +1,66 @@
+// The Computer Language Benchmarks Game's spectral-norm, in Croft: the
+// spectral norm of an infinite matrix A, worked out with the power method
+// on its first n rows and columns, as in the other languages' programs.
+context Norm {
+  export { Matrix }
+
+  import { sqrt } from Std.Numbers
+
+  // The longest side the program takes, which sizes its lists.
+  const MOST: Int = 5500
+
+  // A's entry at row i and column j, counting from 0.
+  fn entry(i: Int, j: Int): Float = 1.0 / ((i + j) * (i + j + 1) / 2 + i + 1).to_float()
+
+  service Matrix {
+    export { spectral_norm }
+
+    // A times v.
+    fn times(v: List<Float> where Length(0, MOST), n: Int): List<Float> where Length(0, MOST) = {
+      let result: List<Float> where Length(0, MOST) = []
+      loop (let i where Range(0, n - 1)) {
+        let sum = 0.0
+        loop (let j where Range(0, n - 1)) {
+          set sum = sum + entry(i, j) * v.get(j).unwrap_or(0.0)
+        }
+        set result = result.add(sum)
+      }
+      result
+    }
+
+    // A's transpose times v.
+    fn transposed_times(v: List<Float> where Length(0, MOST), n: Int): List<Float> where Length(0, MOST) = {
+      let result: List<Float> where Length(0, MOST) = []
+      loop (let i where Range(0, n - 1)) {
+        let sum = 0.0
+        loop (let j where Range(0, n - 1)) {
+          set sum = sum + entry(j, i) * v.get(j).unwrap_or(0.0)
+        }
+        set result = result.add(sum)
+      }
+      result
+    }
+
+    // The norm of A's first n rows and columns, after ten rounds.
+    fn spectral_norm(n: Int where Range(1, MOST)): Float = {
+      let u: List<Float> where Length(0, MOST) = []
+      loop (let i where Range(1, n)) {
+        set u = u.add(1.0)
+      }
+      let v: List<Float> where Length(0, MOST) = []
+      loop (let round where Range(1, 10)) {
+        set v = transposed_times(times(u, n), n)
+        set u = transposed_times(times(v, n), n)
+      }
+      let vbv = 0.0
+      let vv = 0.0
+      loop (let i where Range(0, n - 1)) {
+        let ui = u.get(i).unwrap_or(0.0)
+        let vi = v.get(i).unwrap_or(0.0)
+        set vbv = vbv + ui * vi
+        set vv = vv + vi * vi
+      }
+      sqrt(vbv / vv)
+    }
+  }
+}

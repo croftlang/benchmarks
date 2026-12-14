@@ -1,6 +1,9 @@
 # Copy to local.toml and change for your machine. bench.py puts these
 # folders at the front of PATH before it builds or runs anything.
 path = [
+  # A croft built from croftlang/lang, until a release has what the
+  # programs need.
+  "~/Code/croft/target/release",
   "/opt/homebrew/bin",
   "/opt/homebrew/opt/openjdk/bin",
   "~/.local/share/alire/toolchains/gnat_native_16.2.0_832e08ad/bin",

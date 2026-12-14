@@ -4,3 +4,4 @@ local.toml
 .DS_Store
 .scala-build/
 .bsp/
+programs/*/croft/target/

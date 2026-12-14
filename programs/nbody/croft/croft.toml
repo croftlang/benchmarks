@@ -1,0 +1,9 @@
+[package]
+name = "nbody"
+
+# As `croft run` builds it, with every runtime check on.
+[target.desktop]
+
+# The same program with its runtime checks turned off.
+[target.unchecked]
+checks = false

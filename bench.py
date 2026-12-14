@@ -64,7 +64,7 @@ class Program:
         self.settings = settings
         self.language = language
         self.toolchain = toolchain
-        self.folder = ROOT / "programs" / problem / language
+        self.folder = ROOT / "programs" / problem / toolchain.get("folder", language)
         self.source = self.folder / toolchain["file"].format(file=settings["file"])
         self.build_folder = BUILD / problem / language
         self.executable = settings["file"]
@@ -79,6 +79,8 @@ class Program:
     def fill(self, template, size=""):
         return template.format(
             src=shlex.quote(str(self.source)),
+            dir=shlex.quote(str(self.folder)),
+            check=self.settings["check"],
             name=self.source.stem,
             out=self.executable,
             n=size,
@@ -138,7 +140,11 @@ class Program:
         if self.toolchain.get("build") is None:
             return self.source.stat().st_size
 
-        for candidate in [self.executable + ".jar", self.executable]:
+        candidates = [self.executable + ".jar", self.executable]
+        if "binary" in self.toolchain:
+            candidates = [self.fill(self.toolchain["binary"])]
+
+        for candidate in candidates:
             path = self.build_folder / candidate
             if path.exists():
                 return path.stat().st_size
