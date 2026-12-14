@@ -23,9 +23,9 @@ context Planets {
 
   // Croft has no exponent in its number literals, so these are the
   // Benchmarks Game's values written out in full.
-  // The Sun, Jupiter, Saturn, Uranus and Neptune, with velocities in AU a
+  // Always these five bodies: the Sun, Jupiter, Saturn, Uranus and Neptune, with velocities in AU a
   // year and masses in solar masses.
-  fn starting_bodies(): List<Body> = [
+  fn starting_bodies(): List<Body> where Length(5, 5) = [
     Body { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mass: SOLAR_MASS },
     Body {
       x: 4.84143144246472090,
@@ -67,7 +67,7 @@ context Planets {
 
   // The Sun moving against the planets' momentum, so the system's centre of
   // mass stays still.
-  fn offset_momentum(bodies: List<Body>): List<Body> = {
+  fn offset_momentum(bodies: List<Body> where Length(5, 5)): List<Body> where Length(5, 5) = {
     let px = bodies.fold(0.0, (total, b) -> total + b.vx * b.mass)
     let py = bodies.fold(0.0, (total, b) -> total + b.vy * b.mass)
     let pz = bodies.fold(0.0, (total, b) -> total + b.vz * b.mass)
@@ -79,7 +79,7 @@ context Planets {
     export { energy, advance }
 
     // The system's kinetic energy less the potential energy of each pair.
-    fn energy(bodies: List<Body> where Length(0, 5)): Float = {
+    fn energy(bodies: List<Body> where Length(5, 5)): Float = {
       let e = 0.0
       loop (let i where Range(0, 4)) {
         let b = bodies.get(i).unwrap_or(nothing())
@@ -96,9 +96,9 @@ context Planets {
     }
 
     // Moves every body on by `steps` steps of 0.01 years.
-    fn advance(start: List<Body> where Length(0, 5), steps: Int): List<Body> = {
+    fn advance(start: List<Body> where Length(5, 5), steps: Int): List<Body> where Length(5, 5) = {
       let dt = 0.01
-      let bodies: List<Body> where Length(0, 5) = start
+      let bodies: List<Body> where Length(5, 5) = start
       loop (let step where Range(1, steps)) {
         loop (let i where Range(0, 4)) {
           loop (let j where Range(i + 1, 4)) {
