@@ -77,9 +77,8 @@ structures and output.
 
 Croft's programs are written for this suite, in the `croft` folder of each
 problem. They follow the same algorithm as the others and print the same
-output. Each is timed twice: as `croft run` builds it, with every runtime
-check on, and with the checks turned off (`checks = false`), from the two
-targets in its `croft.toml`.
+output. They're timed as `croft run` builds them, with every runtime check
+on.
 
 They need a `croft` newer than 0.8.0, for `sqrt`, `to_float`, format codes,
 `List.set` and `Console.write_bytes`.

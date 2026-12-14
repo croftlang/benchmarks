@@ -1,8 +1,7 @@
 # Croft benchmarks
 
 How fast is [Croft](https://croftlang.com) next to other languages? This
-repository times Croft programs, with their runtime checks on and off,
-against C, C++, Rust, Go, Java, Scala, Ada, JavaScript, Python and PHP on
+repository times Croft programs, built as `croft run` builds them, against C, C++, Rust, Go, Java, Scala, Ada, JavaScript, Python and PHP on
 problems from the
 [Benchmarks Game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/).
 

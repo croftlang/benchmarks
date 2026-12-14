@@ -88,11 +88,3 @@ build = "cp -R {dir}/. . && croft run . --target desktop -- {check} > /dev/null"
 run = "./target/croft/desktop/{out} {n}"
 binary = "target/croft/desktop/{out}"
 
-[croft-unchecked]
-name = "Croft, checks off"
-folder = "croft"
-file = "croft.toml"
-version = "croft --version"
-build = "cp -R {dir}/. . && croft run . --target unchecked -- {check} > /dev/null"
-run = "./target/croft/unchecked/{out} {n}"
-binary = "target/croft/unchecked/{out}"
