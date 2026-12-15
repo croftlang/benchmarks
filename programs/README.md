@@ -219,12 +219,8 @@ builds them, with every runtime check on.
 | nbody | None: it already worked through the pairs. |
 | spectral-norm | Divides, where it multiplied by `1.0 / denominator`. |
 
-**Pending: `optimise = "speed"`.** croft 0.9.1 builds its C at `-O2`. A
-coming release adds `optimise = "speed"` to croft.toml, which builds at `-O3`,
-the level the C, C++ and Ada programs build at, and Croft's programs will
-build with it once it's released. croft 0.9.1 doesn't know the setting and
-stops with ``error: unknown field `optimise` `` when it's there, so the
-croft.toml files don't have it yet. It's the one change still to make.
+Each `croft.toml` sets `optimise = "speed"` on its `desktop` target, so
+croft builds the C at `-O3`, the level the C, C++ and Ada programs build at.
 
-They need `croft` 0.9.1 or newer, for `sqrt`, `to_float`, format codes,
-exponent literals, `List.set` and `Console.write_bytes`.
+They need `croft` 0.10.0 or newer, for `optimise`, `sqrt`, `to_float`, format
+codes, exponent literals, `List.set` and `Console.write_bytes`.

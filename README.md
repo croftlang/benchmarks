@@ -45,16 +45,13 @@ shape, says where each program comes from and lists every change made to it.
 | Rust | `rustc -C opt-level=3 -C target-cpu=native -C codegen-units=1` | Bounds checks on; integer overflow checks off, as in any release build |
 | Go | `go build`, which always optimises and has no `-O` switch | Bounds checks on |
 | Ada | `gnatmake -O3 -march=native -gnatn2` | GNAT's defaults: range, index and overflow checks on (no `-gnatp`) |
-| Croft | `croft run`, as a user builds it: C at `-O2` for the machine's default CPU | Every check on: constraints, `Range` and `Length` limits, arithmetic overflow |
+| Croft | `croft run` with `optimise = "speed"`: C at `-O3` for the machine's default CPU | Every check on: constraints, `Range` and `Length` limits, arithmetic overflow |
 | Java, Scala | `javac` and the Scala CLI, run on HotSpot with its default JIT | Always on: bounds and null checks |
 | JavaScript | Node with its default JIT | Always on |
 | Python | CPython 3 (`python3 -OO`) | Always on |
 | PHP | PHP 8 with the opcache tracing JIT | Always on |
 
-C and C++ are the only languages that run without runtime checks. Croft's
-`croft.toml` gets an `optimise = "speed"` setting, building at `-O3`, in a
-coming release; its programs will use it once it's out (see
-[programs/README.md](programs/README.md)).
+C and C++ are the only languages that run without runtime checks.
 
 ## Problems
 

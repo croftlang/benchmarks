@@ -3,4 +3,5 @@ name = "fasta"
 
 # As `croft run` builds it, with every runtime check on.
 [target.desktop]
+optimise = "speed"
 
