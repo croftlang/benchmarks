@@ -4,11 +4,15 @@ https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
 
 contributed by Isaac Gouy
 modified by anon
+
+croftlang/benchmarks: each term divides by A's denominator, as the Go #1
+program (contributed by chaishushan) does. The original multiplied by
+1.0 / denominator.
 */
 
 
 function A(&$i, &$j){
-   return 1.0 / ( ( ( ($i+$j) * ($i+$j+1) ) >> 1 ) + $i + 1 );
+   return ( ( ($i+$j) * ($i+$j+1) ) >> 1 ) + $i + 1;
 }
 
 function Av(&$n,&$v){
@@ -17,7 +21,7 @@ function Av(&$n,&$v){
    for ($i = 0; $i < $n; ++$i) {
       $sum = 0.0;
       foreach($v as $j=>$v_j) {
-         $sum += A($i,$j) * $v_j;
+         $sum += $v_j / A($i,$j);
       }
       $Av[$i] = $sum;
    }
@@ -30,7 +34,7 @@ function Atv(&$n,&$v){
    for($i = 0; $i < $n; ++$i) {
       $sum = 0.0;
       foreach($v as $j=>$v_j) {
-         $sum += A($j,$i) * $v_j;
+         $sum += $v_j / A($j,$i);
       }
       $Atv[$i] = $sum;
    }

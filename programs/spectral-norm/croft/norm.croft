@@ -1,6 +1,7 @@
 // The Computer Language Benchmarks Game's spectral-norm, in Croft: the
 // spectral norm of an infinite matrix A, worked out with the power method
 // on its first n rows and columns, as in the other languages' programs.
+// Each term divides by A's denominator, as the Go #1 program does.
 context Norm {
   export { Matrix }
 
@@ -9,8 +10,9 @@ context Norm {
   // The longest side the program takes, which sizes its lists.
   const MOST: Int = 5500
 
-  // A's entry at row i and column j, counting from 0.
-  fn entry(i: Int where Range(0, MOST), j: Int where Range(0, MOST)): Float = 1.0 / ((i + j) * (i + j + 1) / 2 + i + 1).to_float()
+  // The denominator of A's entry at row i and column j, counting from 0:
+  // the entry is 1 over it.
+  fn denominator(i: Int where Range(0, MOST), j: Int where Range(0, MOST)): Float = ((i + j) * (i + j + 1) / 2 + i + 1).to_float()
 
   service Matrix {
     export { spectral_norm }
@@ -21,7 +23,7 @@ context Norm {
       loop (let i where Range(0, n - 1)) {
         let sum = 0.0
         loop (let j where Range(0, n - 1)) {
-          set sum = sum + entry(i, j) * v.get(j).unwrap_or(0.0)
+          set sum = sum + v.get(j).unwrap_or(0.0) / denominator(i, j)
         }
         set result = result.add(sum)
       }
@@ -34,7 +36,7 @@ context Norm {
       loop (let i where Range(0, n - 1)) {
         let sum = 0.0
         loop (let j where Range(0, n - 1)) {
-          set sum = sum + entry(j, i) * v.get(j).unwrap_or(0.0)
+          set sum = sum + v.get(j).unwrap_or(0.0) / denominator(j, i)
         }
         set result = result.add(sum)
       }

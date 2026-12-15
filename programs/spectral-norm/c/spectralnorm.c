@@ -2,21 +2,27 @@
  * https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
  *
  * Contributed by Sebastien Loisel
+ *
+ * croftlang/benchmarks: each sum of a row is kept in a local variable and
+ * stored once, and each term divides by A's denominator, as the Go #1
+ * program (contributed by chaishushan) does. The original multiplied by
+ * 1.0 / denominator and added to Au[i] in place.
  */
 
 #include <stdio.h> 
 #include <stdlib.h>
 #include <math.h>
 
-double eval_A(int i, int j) { return 1.0/((i+j)*(i+j+1)/2+i+1); }
+double eval_A(int i, int j) { return (i+j)*(i+j+1)/2+i+1; }
 
 void eval_A_times_u(int N, const double u[], double Au[])
 {
   int i,j;
   for(i=0;i<N;i++)
     {
-      Au[i]=0;
-      for(j=0;j<N;j++) Au[i]+=eval_A(i,j)*u[j];
+      double sum=0;
+      for(j=0;j<N;j++) sum+=u[j]/eval_A(i,j);
+      Au[i]=sum;
     }
 }
 
@@ -25,8 +31,9 @@ void eval_At_times_u(int N, const double u[], double Au[])
   int i,j;
   for(i=0;i<N;i++)
     {
-      Au[i]=0;
-      for(j=0;j<N;j++) Au[i]+=eval_A(j,i)*u[j];
+      double sum=0;
+      for(j=0;j<N;j++) sum+=u[j]/eval_A(j,i);
+      Au[i]=sum;
     }
 }
 

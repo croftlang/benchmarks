@@ -4,6 +4,12 @@
 // Original C contributed by Sebastien Loisel
 // Conversion to C++ by Jon Harrop
 // Compile: g++ -O3 -o spectralnorm spectralnorm.cpp
+//
+// croftlang/benchmarks: each sum of a row is kept in a local variable and
+// stored once, and each term divides by A's denominator, as the Go #1
+// program (contributed by chaishushan) does. The original multiplied by
+// 1.0 / denominator and added to Au[i] in place, zeroing
+// u between rounds.
 
 
 #include <stdio.h>
@@ -15,18 +21,24 @@
 
 using namespace std;
 
-double eval_A(int i, int j) { return 1.0 / ((i+j)*(i+j+1)/2 + i + 1); }
+double eval_A(int i, int j) { return (i+j)*(i+j+1)/2 + i + 1; }
 
 void eval_A_times_u(const vector<double> &u, vector<double> &Au)
 {
-  for(int i=0; i<u.size(); i++)
-    for(int j=0; j<u.size(); j++) Au[i] += eval_A(i,j) * u[j];
+  for(int i=0; i<u.size(); i++) {
+    double sum = 0;
+    for(int j=0; j<u.size(); j++) sum += u[j] / eval_A(i,j);
+    Au[i] = sum;
+  }
 }
 
 void eval_At_times_u(const vector<double> &u, vector<double> &Au)
 {
-  for(int i=0; i<u.size(); i++)
-    for(int j=0; j<u.size(); j++) Au[i] += eval_A(j,i) * u[j];
+  for(int i=0; i<u.size(); i++) {
+    double sum = 0;
+    for(int j=0; j<u.size(); j++) sum += u[j] / eval_A(j,i);
+    Au[i] = sum;
+  }
 }
 
 void eval_AtA_times_u(const vector<double> &u, vector<double> &AtAu)
@@ -41,7 +53,6 @@ int main(int argc, char *argv[])
 
   for(int i=0; i<10; i++) {
     eval_AtA_times_u(u, v);
-    fill(u.begin(), u.end(), 0);
     eval_AtA_times_u(v, u);
   }
 

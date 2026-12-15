@@ -3,16 +3,20 @@
 //
 // contributed by Ian Osgood
 // modified for Node.js by Isaac Gouy 
+//
+// croftlang/benchmarks: each term divides by A's denominator, as the Go #1
+// program (contributed by chaishushan) does. The original multiplied by
+// 1 / denominator.
 
 function A(i,j) {
-  return 1/((i+j)*(i+j+1)/2+i+1);
+  return (i+j)*(i+j+1)/2+i+1;
 }
 
 function Au(u,v) {
   for (var i=0; i<u.length; ++i) {
     var t = 0;
     for (var j=0; j<u.length; ++j)
-      t += A(i,j) * u[j];
+      t += u[j] / A(i,j);
     v[i] = t;
   }
 }
@@ -21,7 +25,7 @@ function Atu(u,v) {
   for (var i=0; i<u.length; ++i) {
     var t = 0;
     for (var j=0; j<u.length; ++j)
-      t += A(j,i) * u[j];
+      t += u[j] / A(j,i);
     v[i] = t;
   }
 }

@@ -4,6 +4,11 @@
  contributed by Java novice Jarkko Miettinen
  modified ~3 lines of the original C#-version 
  by Isaac Gouy
+
+ croftlang/benchmarks: each sum of a row is kept in a local variable and
+ stored once, and each term divides by A's denominator, as the Go #1
+ program (contributed by chaishushan) does. The original multiplied by
+ 1.0 / denominator and added to Av[i] in place.
  */
  
 import java.text.DecimalFormat;
@@ -49,22 +54,24 @@ public class spectralnorm
    
    /* return element i,j of infinite matrix A */
    private final double A(int i, int j){
-      return 1.0/((i+j)*(i+j+1)/2 +i+1);
+      return (i+j)*(i+j+1)/2 +i+1;
    }
    
    /* multiply vector v by matrix A */
    private final void MultiplyAv(int n, double[] v, double[] Av){
       for (int i=0; i<n; i++){
-         Av[i] = 0;
-         for (int j=0; j<n; j++) Av[i] += A(i,j)*v[j];
+         double sum = 0;
+         for (int j=0; j<n; j++) sum += v[j]/A(i,j);
+         Av[i] = sum;
       }
    }
    
    /* multiply vector v by matrix A transposed */
    private final void MultiplyAtv(int n, double[] v, double[] Atv){
       for (int i=0;i<n;i++){
-         Atv[i] = 0;
-         for (int j=0; j<n; j++) Atv[i] += A(j,i)*v[j];
+         double sum = 0;
+         for (int j=0; j<n; j++) sum += v[j]/A(j,i);
+         Atv[i] = sum;
       }
    }
    

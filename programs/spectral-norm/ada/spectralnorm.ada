@@ -3,6 +3,11 @@
 -- https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
 -- 
 -- Contributed by Jim Rogers
+--
+-- croftlang/benchmarks: each sum of a row is kept in a local variable and
+-- stored once, and each term divides by A's denominator, as the Go #1
+-- program (contributed by chaishushan) does. The original multiplied by
+-- 1.0 / denominator and added to Au(I) in place.
 -----------------------------------------
 package Spectral_Utils is
    type Matrix is array(Natural range <>) of Long_Float;
@@ -22,26 +27,30 @@ package body Spectral_Utils is
 
    function Eval_A (I, J : Integer) return Long_Float is
    begin
-      return 1.0 / Long_Float((I + J) * (I + J + 1) /2 + I + 1);
+      return Long_Float((I + J) * (I + J + 1) /2 + I + 1);
    end Eval_A;
    
    procedure Eval_A_Times (U : Matrix; Au : out Matrix) is
+      Sum : Long_Float;
    begin
       for I in Au'range loop
-         Au(I) := 0.0;
+         Sum := 0.0;
          for J in U'range loop
-            Au(I) := Au(I) + Eval_A(I, J) * U(J);
+            Sum := Sum + U(J) / Eval_A(I, J);
          end loop;
+         Au(I) := Sum;
       end loop;
    end Eval_A_Times;
    
    procedure Eval_At_Times (U : Matrix; Au : out Matrix) is
+      Sum : Long_Float;
    begin
       for I in Au'range loop
-         Au(I) := 0.0;
+         Sum := 0.0;
          for J in U'range loop
-            Au(I) := Au(I) + Eval_A(J, I) * U(J);
+            Sum := Sum + U(J) / Eval_A(J, I);
          end loop;
+         Au(I) := Sum;
       end loop;
    end Eval_At_Times;
    
