@@ -8,7 +8,7 @@
 //   configured for just one worker thread
 //
 // The Java program starts one worker thread that takes the chunks in order;
-// this translation runs the same chunks in a plain sequential loop.
+// this translation runs the chunks in a plain sequential loop.
 
 final class Worker(n: Int, fact: Array[Int], chunkSz: Int,
                    maxFlips: Array[Int], chkSums: Array[Int]):
@@ -103,7 +103,9 @@ final class Worker(n: Int, fact: Array[Int], chunkSz: Int,
     chkSums(task) = chksum
 
 object fannkuchredux:
-  private val NCHUNKS = 150
+  // croftlang/benchmarks: one chunk, so all n! permutations are one
+  // sequence; the Java program has 150.
+  private val NCHUNKS = 1
 
   private def printResult(n: Int, res: Int, chk: Int): Unit =
     println(s"$chk\nPfannkuchen($n) = $res")

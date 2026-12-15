@@ -44,7 +44,9 @@ procedure Fannkuchredux is
    subtype Enum_Index is Fann_Int range Fann_First .. Fann_Last+1;
    type Enumeration is array(Enum_Index) of Perm_id_Range; -- holds N!'s
 
-   No_of_Tasks : constant := 12;
+   -- croftlang/benchmarks: one task's worth of permutations, so all N! of
+   -- them are one sequence; the original had 12.
+   No_of_Tasks : constant := 1;
    -- Using stnd setting of 12, Chunk_Size = (N! / No_of_Tasks) is even for N>3.
 
    type Task_id_Range is range 1 .. No_of_Tasks;
@@ -60,42 +62,50 @@ procedure Fannkuchredux is
       Perm1(Lo) := Tmp;
    end Swap;
 
+   -- croftlang/benchmarks: counts flips as the Java #3 program does,
+   -- copying the permutation only when Perm(Perm(0)) isn't 0 and stopping
+   -- one flip early, when the next flip would bring 0 to the front, with a
+   -- plain loop for the swaps. The original always copied, counted every
+   -- flip, and swapped in a loop with an exit.
    function Count_of_Flips
      (Perm : in Permutation)
       return Fann_Int
    is
       Lo_1st : constant Fann_Int := Fann_First + 1;
-      Hi, Hi_1st, Tmp : Fann_Int;
-      Flip_Count  : Fann_Int := 0;
+      Lo, Hi, Tmp : Fann_Int;
+      Flip_Count  : Fann_Int := 1;
       P_1st : Fann_Int;
       Perm1 : Permutation;
    begin
       P_1st := Perm(Perm'First);
 
-      for i in Perm'Range loop
-         Perm1(i) := Perm(i);
-      end loop;
+      if Perm(P_1st) /= Fann_First then
 
-      loop                      -- Flip until P_1st = Fann_First
+         for i in Perm'Range loop
+            Perm1(i) := Perm(i);
+         end loop;
 
-         exit when P_1st = Fann_First;
-         Flip_Count := Flip_Count + 1;
-         Hi_1st := P_1st - 1;
+         loop                   -- Flip until the next flip brings Fann_First to the front
 
-         if Lo_1st < Hi_1st then
-            Hi := Hi_1st;
-            for Lo in Lo_1st .. Lo_1st+16 loop
+            Flip_Count := Flip_Count + 1;
+
+            Lo := Lo_1st;
+            Hi := P_1st - 1;
+            while Lo < Hi loop
                Swap (Perm1, Hi, Lo);
-               exit when Lo+3 > Hi;
+               Lo := Lo + 1;
                Hi := Hi - 1;
             end loop;
-         end if;
 
-         Tmp          := Perm1(P_1st);
-         Perm1(P_1st) := P_1st;
-         P_1st        := Tmp;
+            Tmp          := Perm1(P_1st);
+            Perm1(P_1st) := P_1st;
+            P_1st        := Tmp;
 
-      end loop;
+            exit when Perm1(P_1st) = Fann_First;
+
+         end loop;
+
+      end if;
 
       return Flip_Count;
 

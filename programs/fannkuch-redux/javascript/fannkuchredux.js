@@ -3,59 +3,58 @@
 
    Naive transliteration from Rex Kerr's Scala program
    contributed by Isaac Gouy 
+
+   croftlang/benchmarks: follows the Java #3 program (contributed by Oleg
+   Mazurov) run as one sequence: its nextPermutation steps through all n!
+   permutations in order, and its countFlips counts a permutation's flips,
+   copying it only when p[p[0]] isn't 0 and stopping one flip early, when
+   the next flip would bring 0 to the front. The original rotated with
+   counts of its own and reversed until 0 was in front.
 */
 
 function fannkuch(n) {
-   const perm1 = [n]   
-   for (let i = 0; i < n; i++) perm1[i] = i      
-   const perm = [n]
-   const count = [n]       
-   f = 0, flips = 0, nperm = 0, checksum = 0      
-   let i, k, r      
-  
-   r = n
-   while (r > 0) { 
-      i = 0  
-      while (r != 1) { count[r-1] = r; r -= 1 }   
-      while (i < n) { perm[i] = perm1[i]; i += 1 }     
-        
-      // Count flips and update max and checksum
-      f = 0
-      k = perm[0]  
-      while (k != 0) {
-         i = 0  
-         while (2*i < k) {          
-            let t = perm[i]; perm[i] = perm[k-i]; perm[k-i] = t  
-            i += 1           
+   const p = [], pp = [], count = []
+   for (let i = 0; i < n; i++) { p[i] = i; pp[i] = 0; count[i] = 0 }
+   let total = 1
+   for (let i = 2; i <= n; i++) total *= i
+
+   let maxflips = 0, checksum = 0
+   for (let index = 0; ; ) {
+      let first = p[0]
+      if (first != 0) {
+         let flips = 1
+         if (p[first] != 0) {
+            for (let i = 0; i < n; i++) pp[i] = p[i]
+            do {
+               ++flips
+               for (let lo = 1, hi = first - 1; lo < hi; ++lo, --hi) {
+                  const t = pp[lo]; pp[lo] = pp[hi]; pp[hi] = t
+               }
+               const t = pp[first]
+               pp[first] = first
+               first = t
+            } while (pp[first] != 0)
          }
-         k = perm[0]
-         f += 1   
-      }         
-      if (f > flips) flips = f         
-      if ((nperm & 0x1) == 0) checksum += f; else checksum -= f
-   
-      // Use incremental change to generate another permutation   
-      var more = true
-      while (more) {   
-         if (r == n) {
-            console.log( checksum )               
-            return flips 
-         }
-         let p0 = perm1[0]
-         i = 0
-         while (i < r) {
-            let j = i + 1
-            perm1[i] = perm1[j]
-            i = j            
-         }
-         perm1[r] = p0 
-         
-         count[r] -= 1        
-         if (count[r] > 0) more = false; else r += 1 
+         if (flips > maxflips) maxflips = flips
+         checksum += index % 2 == 0 ? flips : -flips
       }
-      nperm += 1
+
+      if (++index == total) break
+
+      first = p[1]
+      p[1] = p[0]
+      p[0] = first
+      let i = 1
+      while (++count[i] > i) {
+         count[i++] = 0
+         const next = p[0] = p[1]
+         for (let j = 1; j < i; ++j) p[j] = p[j + 1]
+         p[i] = first
+         first = next
+      }
    }
-   return flips;      
+   console.log(checksum)
+   return maxflips
 }
    
 let n = (+process.argv.length > 2) 
@@ -63,4 +62,3 @@ let n = (+process.argv.length > 2)
    : 7
        
 console.log(`Pfannkuchen(${n}) = ${fannkuch(n)}`)
-

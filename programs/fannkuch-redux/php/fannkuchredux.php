@@ -4,64 +4,58 @@
    
    contributed by Isaac Gouy, transliterated from Mike Pall's Lua program 
    further optimization by Oleksii Prudkyi
+
+   croftlang/benchmarks: follows the Java #3 program (contributed by Oleg
+   Mazurov) run as one sequence: its nextPermutation steps through all n!
+   permutations in order, and its countFlips counts a permutation's flips,
+   copying it only when p[p[0]] isn't 0 and stopping one flip early, when
+   the next flip would bring 0 to the front. The original permuted by
+   swaps, as Mike Pall's Lua program does.
 */
 
 $n = (int)$argv[1];
-$s = range(0, $n - 1);
-$i = $maxflips = $checksum = 0; 
-$sign = 1; 
-$m = $n - 1;
-$p = $q = $s;
-do {
-   // Copy and flip.
-   $q0 = $p[0];
-   if ($q0 != 0){
-      $q = $p;
+$p = range(0, $n - 1);
+$pp = $p;
+$count = array_fill(0, $n, 0);
+$total = 1;
+for ($i = 2; $i <= $n; ++$i) $total *= $i;
+$maxflips = $checksum = 0;
+
+for ($index = 0; ; ) {
+   $first = $p[0];
+   if ($first != 0) {
       $flips = 1;
-      do { 
-         $qq = $q[$q0]; 
-         if ($qq == 0){
-            $checksum += $sign*$flips;
-            if ($flips > $maxflips) $maxflips = $flips;
-            break; 
-         } 
-         $q[$q0] = $q0; 
-         if ($q0 >= 3){
-            $i = 1; $j = $q0 - 1;
-            do { 
-               $t = $q[$i]; 
-               $q[$i] = $q[$j]; 
-               $q[$j] = $t; 
-               ++$i;
-               --$j;
-            } while ($i < $j); 
-         }
-         $q0 = $qq; 
-         ++$flips;
-      } while (true); 
-   }
-   // Permute.
-   if ($sign == 1){
-      $t = $p[1]; $p[1] = $p[0]; $p[0] = $t; $sign = -1; // Rotate 0<-1.
-   } else { 
-      $t = $p[1]; $p[1] = $p[2]; $p[2] = $t; $sign = 1;  // Rotate 1<-2.
-      for($i=2; $i<$n; ){ 
-         $sx = &$s[$i];
-         if ($sx != 0)
-         {
-            --$sx; 
-            break; 
-         }
-         if ($i == $m){
-            printf("%d\nPfannkuchen(%d) = %d\n", $checksum, $n, $maxflips);// Out of permutations.
-            return;
-         }
-         $s[$i] = $i;
-         // Rotate 0<-...<-i+1.
-         $t = $p[0]; 
-         for($j=0; $j<=$i; ){ $p[$j++] = $p[$j]; } 
-         ++$i;
-         $p[$i] = $t;
+      if ($p[$first] != 0) {
+         $pp = $p;
+         do {
+            ++$flips;
+            for ($lo = 1, $hi = $first - 1; $lo < $hi; ++$lo, --$hi) {
+               $t = $pp[$lo];
+               $pp[$lo] = $pp[$hi];
+               $pp[$hi] = $t;
+            }
+            $t = $pp[$first];
+            $pp[$first] = $first;
+            $first = $t;
+         } while ($pp[$first] != 0);
       }
+      if ($flips > $maxflips) $maxflips = $flips;
+      $checksum += $index % 2 == 0 ? $flips : -$flips;
    }
-} while (true);
+
+   if (++$index == $total) break;
+
+   $first = $p[1];
+   $p[1] = $p[0];
+   $p[0] = $first;
+   $i = 1;
+   while (++$count[$i] > $i) {
+      $count[$i++] = 0;
+      $next = $p[0] = $p[1];
+      for ($j = 1; $j < $i; ++$j) $p[$j] = $p[$j + 1];
+      $p[$i] = $first;
+      $first = $next;
+   }
+}
+
+printf("%d\nPfannkuchen(%d) = %d\n", $checksum, $n, $maxflips);

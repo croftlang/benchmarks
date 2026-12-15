@@ -5,51 +5,70 @@
 #    converted to Java by Oleg Mazurov
 #    converted to Python by Buck Golemon
 #    modified by Justin Peel
+#
+# croftlang/benchmarks: follows the Java #3 program (contributed by Oleg
+# Mazurov) run as one sequence: its nextPermutation steps through all n!
+# permutations in order, and its countFlips counts a permutation's flips,
+# copying it only when p[p[0]] isn't 0 and stopping one flip early, when
+# the next flip would bring 0 to the front, swapping one pair at a time.
+# The original permuted by swaps, as Mike Pall's Lua program does, and
+# reversed with slices.
 
 def fannkuch(n):
     maxFlipsCount = 0
-    permSign = True
     checksum = 0
 
-    perm1 = list(range(n))
-    count = perm1[:]
-    rxrange = range(2, n - 1)
-    nm = n - 1
+    p = list(range(n))
+    pp = [0] * n
+    count = [0] * n
+    total = 1
+    for i in range(2, n + 1):
+        total *= i
+
+    index = 0
     while 1:
-        k = perm1[0]
-        if k:
-            perm = perm1[:]
+        first = p[0]
+        if first:
             flipsCount = 1
-            kk = perm[k]
-            while kk:
-                perm[:k+1] = perm[k::-1]
-                flipsCount += 1
-                k = kk
-                kk = perm[kk]
+            if p[first]:
+                pp[:] = p
+                while 1:
+                    flipsCount += 1
+                    lo = 1
+                    hi = first - 1
+                    while lo < hi:
+                        pp[lo], pp[hi] = pp[hi], pp[lo]
+                        lo += 1
+                        hi -= 1
+                    t = pp[first]
+                    pp[first] = first
+                    first = t
+                    if not pp[first]:
+                        break
             if maxFlipsCount < flipsCount:
                 maxFlipsCount = flipsCount
-            checksum += flipsCount if permSign else -flipsCount
+            checksum += flipsCount if index % 2 == 0 else -flipsCount
 
-        # Use incremental change to generate another permutation
-        if permSign:
-            perm1[0],perm1[1] = perm1[1],perm1[0]
-            permSign = False
-        else:
-            perm1[1],perm1[2] = perm1[2],perm1[1]
-            permSign = True
-            for r in rxrange:
-                if count[r]:
-                    break
-                count[r] = r
-                perm0 = perm1[0]
-                perm1[:r+1] = perm1[1:r+2]
-                perm1[r+1] = perm0
-            else:
-                r = nm
-                if not count[r]:
-                    print( checksum )
-                    return maxFlipsCount
-            count[r] -= 1
+        index += 1
+        if index == total:
+            print( checksum )
+            return maxFlipsCount
+
+        first = p[1]
+        p[1] = p[0]
+        p[0] = first
+        i = 1
+        count[i] += 1
+        while count[i] > i:
+            count[i] = 0
+            i += 1
+            p[0] = nxt = p[1]
+            for j in range(1, i):
+                p[j] = p[j + 1]
+            p[i] = first
+            first = nxt
+            count[i] += 1
+
 from sys import argv
 n = int(argv[1])
 

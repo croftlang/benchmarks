@@ -1,7 +1,10 @@
 // The Computer Language Benchmarks Game's fannkuch-redux, in Croft: for
-// every permutation of 1 to n, count the flips of the front of the stack
-// until 1 comes to the top, and keep the most flips and a checksum. The
-// permutations come in the order the benchmark asks for, one after another.
+// every permutation of 0 to n - 1, count the flips of the front of the
+// stack until 0 comes to the top, and keep the most flips and a checksum.
+// As in the Java #3 program, the permutations come one after another, in
+// the order the benchmark asks for, and a permutation is copied only when
+// it takes more than one flip, whose count stops one flip early, when the
+// next flip would bring 0 to the top.
 context Pancakes {
   export { Flips, Tally }
 
@@ -18,80 +21,86 @@ context Pancakes {
   service Flips {
     export { count }
 
-    // The flips to bring 0 to the front of `start`, reversing the front
-    // `first + 1` items each time, where `first` is the item at the front.
-    fn flips(start: List<Int> where Length(0, MOST)): Int = {
-      let stack: List<Int> where Length(0, MOST) = start
-      let flips = 0
-      let first = stack.get(0).unwrap_or(0)
-      loop {
-        if first == 0 {
-          break
-        }
-        let low = 0
-        let high = first
+    // The flips to bring 0 to the front of `p`, where 0 isn't at the front
+    // already. Each flip reverses the front `first + 1` items, where `first`
+    // is the item at the front: the items between the ends are swapped in
+    // the copy, and `first` goes to its place.
+    fn flips(p: List<Int> where Length(0, MOST)): Int = {
+      let first = p.get(0).unwrap_or(0)
+      let flips = 1
+      if p.get(first).unwrap_or(0) != 0 {
+        let stack: List<Int> where Length(0, MOST) = p
         loop {
-          if low >= high {
+          set flips = flips + 1
+          let low = 1
+          let high = first - 1
+          loop {
+            if low >= high {
+              break
+            }
+            let swapped = stack.get(low).unwrap_or(0)
+            set stack = stack.set(low, stack.get(high).unwrap_or(0))
+            set stack = stack.set(high, swapped)
+            set low = low + 1
+            set high = high - 1
+          }
+          let next = stack.get(first).unwrap_or(0)
+          set stack = stack.set(first, first)
+          set first = next
+          if stack.get(first).unwrap_or(0) == 0 {
             break
           }
-          let swapped = stack.get(low).unwrap_or(0)
-          set stack = stack.set(low, stack.get(high).unwrap_or(0))
-          set stack = stack.set(high, swapped)
-          set low = low + 1
-          set high = high - 1
         }
-        set flips = flips + 1
-        set first = stack.get(0).unwrap_or(0)
       }
       flips
     }
 
     // The checksum and the most flips over every permutation of n items.
     fn count(n: Int where Range(3, MOST)): Tally = {
-      let permutation: List<Int> where Length(0, MOST) = []
+      let p: List<Int> where Length(0, MOST) = []
       let counts: List<Int> where Length(0, MOST) = []
+      let total = 1
       loop (let i where Range(0, n - 1)) {
-        set permutation = permutation.add(i)
+        set p = p.add(i)
         set counts = counts.add(0)
+        set total = total * (i + 1)
       }
-      let r = n
       let checksum = 0
       let most_flips = 0
-      let permutations = 0
-      let finished = false
+      let index = 0
       loop {
-        loop {
-          if r == 1 {
-            break
-          }
-          set counts = counts.set(r - 1, r)
-          set r = r - 1
+        if p.get(0).unwrap_or(0) != 0 {
+          let flipped = flips(p)
+          set most_flips = max(most_flips, flipped)
+          // Flips count up for even permutations and down for odd ones.
+          set checksum = checksum + (1 - 2 * (index % 2)) * flipped
         }
-        let flipped = flips(permutation)
-        set most_flips = max(most_flips, flipped)
-        // Flips count up for even permutations and down for odd ones.
-        set checksum = checksum + (1 - 2 * (permutations % 2)) * flipped
-        loop {
-          if r == n {
-            set finished = true
-            break
-          }
-          let front = permutation.get(0).unwrap_or(0)
-          loop (let i where Range(0, r - 1)) {
-            set permutation = permutation.set(i, permutation.get(i + 1).unwrap_or(0))
-          }
-          set permutation = permutation.set(r, front)
-          let left = counts.get(r).unwrap_or(0) - 1
-          set counts = counts.set(r, left)
-          if left > 0 {
-            break
-          }
-          set r = r + 1
-        }
-        if finished {
+        set index = index + 1
+        if index == total {
           break
         }
-        set permutations = permutations + 1
+        // The next permutation: swap the front two, then, while the count
+        // for i passes i, rotate the front i + 1 items one more place.
+        let first = p.get(1).unwrap_or(0)
+        set p = p.set(1, p.get(0).unwrap_or(0))
+        set p = p.set(0, first)
+        let i = 1
+        set counts = counts.set(1, counts.get(1).unwrap_or(0) + 1)
+        loop {
+          if counts.get(i).unwrap_or(0) <= i {
+            break
+          }
+          set counts = counts.set(i, 0)
+          set i = i + 1
+          let next = p.get(1).unwrap_or(0)
+          set p = p.set(0, next)
+          loop (let j where Range(1, i - 1)) {
+            set p = p.set(j, p.get(j + 1).unwrap_or(0))
+          }
+          set p = p.set(i, first)
+          set first = next
+          set counts = counts.set(i, counts.get(i).unwrap_or(0) + 1)
+        }
       }
       Tally { checksum: checksum, most_flips: most_flips }
     }

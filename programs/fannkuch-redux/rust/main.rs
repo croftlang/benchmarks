@@ -3,138 +3,84 @@
 //
 // contributed by the Rust Project Developers
 // contributed by TeXitoi
+//
+// croftlang/benchmarks: follows the Java #3 program (contributed by Oleg
+// Mazurov) run as one sequence: its nextPermutation steps through all n!
+// permutations in order, and its countFlips counts a permutation's flips,
+// copying it only when p[p[0]] isn't 0 and stopping one flip early, when
+// the next flip would bring 0 to the front. The original split the
+// permutations into four chunks, each started from its index, and reversed
+// slices until 1 was in front.
 
-use std::{cmp, mem};
+use std::cmp;
 
-
-fn rotate(x: &mut [i32]) {
-    let mut prev = x[0];
-    for place in x.iter_mut().rev() {
-        prev = mem::replace(place, prev)
+fn next_permutation(p: &mut [usize; 16], count: &mut [usize; 16]) {
+    let mut first = p[1];
+    p[1] = p[0];
+    p[0] = first;
+    let mut i = 1;
+    count[i] += 1;
+    while count[i] > i {
+        count[i] = 0;
+        i += 1;
+        let next = p[1];
+        p[0] = next;
+        for j in 1..i {
+            p[j] = p[j + 1];
+        }
+        p[i] = first;
+        first = next;
+        count[i] += 1;
     }
 }
 
-fn next_permutation(perm: &mut [i32], count: &mut [i32]) {
-    for i in 1..perm.len() {
-        rotate(&mut perm[.. i + 1]);
-        let count_i = &mut count[i];
-        if *count_i >= i as i32 {
-            *count_i = 0;
-        } else {
-            *count_i += 1;
-            break
-        }
-    }
-}
-
-#[derive(Clone, Copy)]
-struct P {
-    p: [i32; 16],
-}
-
-#[derive(Clone, Copy)]
-struct Perm {
-    cnt: [i32; 16],
-    fact: [u32; 16],
-    n: u32,
-    permcount: u32,
-    perm: P,
-}
-
-impl Perm {
-    fn new(n: u32) -> Perm {
-        let mut fact = [1; 16];
-        for i in 1 .. n as usize + 1 {
-            fact[i] = fact[i - 1] * i as u32;
-        }
-        Perm {
-            cnt: [0; 16],
-            fact: fact,
-            n: n,
-            permcount: 0,
-            perm: P { p: [0; 16 ] }
-        }
-    }
-
-    fn get(&mut self, mut idx: i32) -> P {
-        let mut pp = [0u8; 16];
-        self.permcount = idx as u32;
-        for (i, place) in self.perm.p.iter_mut().enumerate() {
-            *place = i as i32 + 1;
-        }
-
-        for i in (1 .. self.n as usize).rev() {
-            let d = idx / self.fact[i] as i32;
-            self.cnt[i] = d;
-            idx %= self.fact[i] as i32;
-            for (place, val) in pp.iter_mut().zip(self.perm.p[..(i+1)].iter()) {
-                *place = (*val) as u8
-            }
-
-            let d = d as usize;
-            for j in 0 .. i + 1 {
-                self.perm.p[j] = if j + d <= i {pp[j + d]} else {pp[j+d-i-1]} as i32;
-            }
-        }
-
-        self.perm
-    }
-
-    fn count(&self) -> u32 { self.permcount }
-    fn max(&self) -> u32 { self.fact[self.n as usize] }
-
-    fn next(&mut self) -> P {
-        next_permutation(&mut self.perm.p, &mut self.cnt);
-        self.permcount += 1;
-
-        self.perm
-    }
-}
-
-
-fn reverse(tperm: &mut [i32], k: usize) {
-    tperm[..k].reverse()
-}
-
-fn work(mut perm: Perm, n: usize, max: usize) -> (i32, i32) {
-    let mut checksum = 0;
-    let mut maxflips = 0;
-
-    let mut p = perm.get(n as i32);
-
-    while perm.count() < max as u32 {
-        let mut flips = 0;
-
-        while p.p[0] != 1 {
-            let k = p.p[0] as usize;
-            reverse(&mut p.p, k);
+fn count_flips(p: &[usize; 16], pp: &mut [usize; 16]) -> i32 {
+    let mut flips = 1;
+    let mut first = p[0];
+    if p[first] != 0 {
+        *pp = *p;
+        loop {
             flips += 1;
+            let (mut lo, mut hi) = (1, first - 1);
+            while lo < hi {
+                pp.swap(lo, hi);
+                lo += 1;
+                hi -= 1;
+            }
+            let t = pp[first];
+            pp[first] = first;
+            first = t;
+            if pp[first] == 0 {
+                break;
+            }
         }
-
-        checksum += if perm.count() % 2 == 0 {flips} else {-flips};
-        maxflips = cmp::max(maxflips, flips);
-
-        p = perm.next();
     }
-
-    (checksum, maxflips)
+    flips
 }
 
-fn fannkuch(n: i32) -> (i32, i32) {
-    let perm = Perm::new(n as u32);
-
-    // croftlang/benchmarks: the same four chunks, worked through one after
-    // another on this thread instead of on four threads.
-    let n = 4;
-    let k = perm.max() / n;
+fn fannkuch(n: usize) -> (i32, i32) {
+    let mut p = [0; 16];
+    let mut pp = [0; 16];
+    let mut count = [0; 16];
+    for (i, place) in p.iter_mut().enumerate().take(n) {
+        *place = i;
+    }
+    let total: usize = (1..=n).product();
 
     let mut checksum = 0;
     let mut maxflips = 0;
-    for j in (0..).map(|x| x * k).take_while(|&j| j < k * n) {
-        let max = cmp::min(j+k, perm.max());
-        let (cs, mf) = work(perm, j as usize, max as usize);
-        checksum += cs;
-        maxflips = cmp::max(maxflips, mf);
+    let mut index = 0;
+    loop {
+        if p[0] != 0 {
+            let flips = count_flips(&p, &mut pp);
+            maxflips = cmp::max(maxflips, flips);
+            checksum += if index % 2 == 0 { flips } else { -flips };
+        }
+        index += 1;
+        if index == total {
+            break;
+        }
+        next_permutation(&mut p, &mut count);
     }
     (checksum, maxflips)
 }

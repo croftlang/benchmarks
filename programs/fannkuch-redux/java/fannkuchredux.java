@@ -11,7 +11,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public final class fannkuchredux implements Runnable
 {
-    private static final int NCHUNKS = 150;
+    // croftlang/benchmarks: one chunk, so the one worker thread goes through
+    // all n! permutations as one sequence; the original had 150 chunks.
+    private static final int NCHUNKS = 1;
     private static       int CHUNKSZ;
     private static       int NTASKS;
     private static int n;
