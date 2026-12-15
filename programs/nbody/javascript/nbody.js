@@ -1,7 +1,11 @@
 /* The Computer Language Benchmarks Game
    https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
    contributed by Isaac Gouy
-   modified by Andrey Filatkin */
+   modified by Andrey Filatkin
+
+   croftlang/benchmarks: advance changes body i's velocity in place for
+   each pair, as the C program does, where the original added up the
+   changes in local variables and stored them after the pairs. */
 
 const PI = Math.PI;
 const SOLAR_MASS = 4 * PI * PI;
@@ -95,9 +99,6 @@ function advance(dt) {
 
     for (let i = 0; i < size; i++) {
         const bodyi = bodies[i];
-        let vxi = bodyi.vx;
-        let vyi = bodyi.vy;
-        let vzi = bodyi.vz;
         for (let j = i + 1; j < size; j++) {
             const bodyj = bodies[j];
             const dx = bodyi.x - bodyj.x;
@@ -108,18 +109,15 @@ function advance(dt) {
             const mag = dt / (d2 * Math.sqrt(d2));
 
             const massj = bodyj.mass;
-            vxi -= dx * massj * mag;
-            vyi -= dy * massj * mag;
-            vzi -= dz * massj * mag;
+            bodyi.vx -= dx * massj * mag;
+            bodyi.vy -= dy * massj * mag;
+            bodyi.vz -= dz * massj * mag;
 
             const massi = bodyi.mass;
             bodyj.vx += dx * massi * mag;
             bodyj.vy += dy * massi * mag;
             bodyj.vz += dz * massi * mag;
         }
-        bodyi.vx = vxi;
-        bodyi.vy = vyi;
-        bodyi.vz = vzi;
     }
 
     for (let i = 0; i < size; i++) {

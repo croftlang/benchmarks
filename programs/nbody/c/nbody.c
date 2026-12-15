@@ -4,6 +4,10 @@
  * contributed by Christoph Bauer
  * modified by Danny Angelo Carminati Grein
  *  
+ *
+ * croftlang/benchmarks: advance, energy and offset_momentum are static, so
+ * clang inlines them into main, where nbodies is the constant 5, as the
+ * other languages' programs know it is; this halves the time at -O3.
  */
 
 #include <math.h>
@@ -20,7 +24,7 @@ struct planet {
   double mass;
 };
 
-void advance(int nbodies, struct planet * bodies, double dt)
+static void advance(int nbodies, struct planet * bodies, double dt)
 {
   int i, j;
 
@@ -50,7 +54,7 @@ void advance(int nbodies, struct planet * bodies, double dt)
   }
 }
 
-double energy(int nbodies, struct planet * bodies)
+static double energy(int nbodies, struct planet * bodies)
 {
   double e;
   int i, j;
@@ -71,7 +75,7 @@ double energy(int nbodies, struct planet * bodies)
   return e;
 }
 
-void offset_momentum(int nbodies, struct planet * bodies)
+static void offset_momentum(int nbodies, struct planet * bodies)
 {
   double px = 0.0, py = 0.0, pz = 0.0;
   int i;

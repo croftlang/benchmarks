@@ -4,6 +4,12 @@ https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
 
 contributed by anon
 modified by Sergey Khripunov
+
+croftlang/benchmarks: follows the C program (contributed by Christoph
+Bauer): each step goes through the pairs by index, working out
+mag = dt / (d2 * sqrt(d2)) and changing both bodies' velocities in
+$bodies, then moves every body. The original went through a list of pairs
+of references made beforehand and worked out 0.01 / dist^3.
 */
 
 function energy(&$b) {
@@ -56,7 +62,7 @@ $bodies = array(array(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, $solar_mass), //Sun
 
 // offset_momentum
 $px=$py=$pz=0.0;
-foreach ($bodies as &$e) {
+foreach ($bodies as $e) {
     $px+=$e[3]*$e[6]; 
     $py+=$e[4]*$e[6]; 
     $pz+=$e[5]*$e[6];
@@ -65,35 +71,39 @@ $bodies[0][3]=-$px/$solar_mass;
 $bodies[0][4]=-$py/$solar_mass;
 $bodies[0][5]=-$pz/$solar_mass;
 
-$pairs = array();
-for ($i=0,$m=count($bodies); $i<$m; $i++) 
-   for ($j=$i+1; $j<$m; $j++) 
-      $pairs[] = array(&$bodies[$i], &$bodies[$j]);
-
 $n = $argv[1];
+$m = count($bodies);
+$dt = 0.01;
 
 printf("%0.9f\n", energy($bodies));
 
-$i=0; 
-do {
+for ($step=0; $step<$n; $step++) {
 
-    foreach ($pairs as &$p) {
-	$a=&$p[0]; $b=&$p[1];
-	$dx=$a[0]-$b[0]; $dy=$a[1]-$b[1]; $dz=$a[2]-$b[2];
+    for ($i=0; $i<$m; $i++) {
+	for ($j=$i+1; $j<$m; $j++) {
+	    $dx=$bodies[$i][0]-$bodies[$j][0];
+	    $dy=$bodies[$i][1]-$bodies[$j][1];
+	    $dz=$bodies[$i][2]-$bodies[$j][2];
 
-	$dist = sqrt($dx*$dx + $dy*$dy + $dz*$dz);
-	$mag = 0.01/($dist*$dist*$dist);
-	$mag_a = $a[6]*$mag; $mag_b = $b[6]*$mag;
-	
-	$a[3]-=$dx*$mag_b; $a[4]-=$dy*$mag_b; $a[5]-=$dz*$mag_b;
-	$b[3]+=$dx*$mag_a; $b[4]+=$dy*$mag_a; $b[5]+=$dz*$mag_a;
-    } 
+	    $d2 = $dx*$dx + $dy*$dy + $dz*$dz;
+	    $mag = $dt/($d2*sqrt($d2));
 
-    foreach ($bodies as &$b) {
-        $b[0]+=0.01*$b[3]; $b[1]+=0.01*$b[4]; $b[2]+=0.01*$b[5];
-    } 
+	    $bodies[$i][3]-=$dx*$bodies[$j][6]*$mag;
+	    $bodies[$i][4]-=$dy*$bodies[$j][6]*$mag;
+	    $bodies[$i][5]-=$dz*$bodies[$j][6]*$mag;
+	    $bodies[$j][3]+=$dx*$bodies[$i][6]*$mag;
+	    $bodies[$j][4]+=$dy*$bodies[$i][6]*$mag;
+	    $bodies[$j][5]+=$dz*$bodies[$i][6]*$mag;
+	}
+    }
 
-} while(++$i<$n);
+    for ($i=0; $i<$m; $i++) {
+        $bodies[$i][0]+=$dt*$bodies[$i][3];
+        $bodies[$i][1]+=$dt*$bodies[$i][4];
+        $bodies[$i][2]+=$dt*$bodies[$i][5];
+    }
+
+}
 
 printf("%0.9f\n", energy($bodies));
 

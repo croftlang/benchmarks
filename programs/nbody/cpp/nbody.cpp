@@ -3,6 +3,11 @@
 
    contributed by Martin Jambrek
    based off the Java #2 program contributed by Mark C. Lewis and modified slightly by Chad Whipkey
+
+   croftlang/benchmarks: plain for loops over the five bodies, where the
+   original unrolled them with a static_for template, and no padding in
+   Body, which the original aligned to 32 bytes. The functions are static,
+   so clang inlines advance into main's loop, as it does for the C program.
 */
 
 #include <cmath>
@@ -14,18 +19,9 @@ static constexpr double PI = 3.141592653589793;
 static constexpr double SOLAR_MASS = 4 * PI * PI;
 static constexpr double DAYS_PER_YEAR = 365.24;
 
-template <auto start, auto stop, auto step = 1, class F>
-constexpr void static_for(F&& f)
-{
-    if constexpr (start < stop) {
-        f(std::integral_constant<decltype(start), start>());
-        static_for<start + step, stop, step>(std::move(f));
-    }
-}
-
-struct alignas(32) Body {
-    double x, y, z, pad0;
-    double vx, vy, vz, pad1;
+struct Body {
+    double x, y, z;
+    double vx, vy, vz;
     double mass;
 
     constexpr Body(double x, double y, double z,
@@ -34,11 +30,9 @@ struct alignas(32) Body {
         : x(x)
         , y(y)
         , z(z)
-        , pad0()
         , vx(vx)
         , vy(vy)
         , vz(vz)
-        , pad1()
         , mass(mass)
     {
     }
@@ -91,27 +85,27 @@ static constexpr Body neptune = {
     5.15138902046611451e-05 * SOLAR_MASS
 };
 
-constexpr void offset_momentum(System& bodies)
+static constexpr void offset_momentum(System& bodies)
 {
     double px = 0.0;
     double py = 0.0;
     double pz = 0.0;
 
-    static_for<0, N_BODIES>([&](auto i) {
+    for (size_t i = 0; i < N_BODIES; ++i) {
         px += bodies[i].vx * bodies[i].mass;
         py += bodies[i].vy * bodies[i].mass;
         pz += bodies[i].vz * bodies[i].mass;
-    });
+    }
 
     bodies[0].vx = -px / SOLAR_MASS;
     bodies[0].vy = -py / SOLAR_MASS;
     bodies[0].vz = -pz / SOLAR_MASS;
 }
 
-constexpr void advance(System& bodies, double dt)
+static constexpr void advance(System& bodies, double dt)
 {
-    static_for<0, N_BODIES>([&](auto i) {
-        static_for<i + 1, N_BODIES>([&](auto j) {
+    for (size_t i = 0; i < N_BODIES; ++i) {
+        for (size_t j = i + 1; j < N_BODIES; ++j) {
             double dx = bodies[i].x - bodies[j].x;
             double dy = bodies[i].y - bodies[j].y;
             double dz = bodies[i].z - bodies[j].z;
@@ -126,33 +120,33 @@ constexpr void advance(System& bodies, double dt)
             bodies[j].vx += dx * bodies[i].mass * mag;
             bodies[j].vy += dy * bodies[i].mass * mag;
             bodies[j].vz += dz * bodies[i].mass * mag;
-        });
-    });
+        }
+    }
 
-    static_for<0, N_BODIES>([&](auto i) {
+    for (size_t i = 0; i < N_BODIES; ++i) {
         bodies[i].x += dt * bodies[i].vx;
         bodies[i].y += dt * bodies[i].vy;
         bodies[i].z += dt * bodies[i].vz;
-    });
+    }
 }
 
-constexpr double energy(const System& bodies)
+static constexpr double energy(const System& bodies)
 {
     double e = 0.0;
 
-    static_for<0, N_BODIES>([&](auto i) {
+    for (size_t i = 0; i < N_BODIES; ++i) {
         const Body& iBody = bodies[i];
         e += 0.5 * iBody.mass * (iBody.vx * iBody.vx + iBody.vy * iBody.vy + iBody.vz * iBody.vz);
 
-        static_for<i + 1, N_BODIES>([&](auto j) {
+        for (size_t j = i + 1; j < N_BODIES; ++j) {
             double dx = iBody.x - bodies[j].x;
             double dy = iBody.y - bodies[j].y;
             double dz = iBody.z - bodies[j].z;
 
             double distance = std::sqrt(dx * dx + dy * dy + dz * dz);
             e -= (iBody.mass * bodies[j].mass) / distance;
-        });
-    });
+        }
+    }
 
     return e;
 }
