@@ -3,6 +3,12 @@
  *
  * contributed by The Go Authors.
  * Based on mandelbrot.c contributed by Greg Buchholz
+ *
+ * croftlang/benchmarks: works out eight points at a time, as the Rust #1
+ * program does: the eight points of a byte start at z = c and take each
+ * step together, a bit is set for each point whose |z|^2 passes 4, and the
+ * byte stops after 50 steps or once all eight have escaped. The width has
+ * to be a multiple of 8.
 */
 
 package main
@@ -26,44 +32,35 @@ func main() {
 
    w := n
    h := n
-   bit_num := 0
-   byte_acc := byte(0)
    const Iter = 50
-   const Zero float64 = 0
    const Limit = 2.0
 
    fmt.Fprintf(out, "P4\n%d %d\n", w, h)
 
+   var Cr, Zr, Zi [8]float64
    for y := 0; y < h; y++ {
-      for x := 0; x<w; x++ {
-         Zr, Zi, Tr, Ti := Zero, Zero, Zero, Zero
-         Cr := (2*float64(x)/float64(w) - 1.5)
-         Ci := (2*float64(y)/float64(h) - 1.0)
-
-         for i := 0; i < Iter && (Tr+Ti <= Limit*Limit); i++ {
-            Zi = 2*Zr*Zi + Ci
-            Zr = Tr - Ti + Cr
-            Tr = Zr * Zr
-            Ti = Zi * Zi
+      Ci := 2*float64(y)/float64(h) - 1.0
+      for x := 0; x < w; x += 8 {
+         for k := 0; k < 8; k++ {
+            Cr[k] = 2*float64(x+k)/float64(w) - 1.5
+            Zr[k] = Cr[k]
+            Zi[k] = Ci
          }
 
-         byte_acc <<= 1
-         if Tr+Ti <= Limit*Limit {
-            byte_acc |= 0x01
+         escaped := 0
+         for i := 0; i < Iter && escaped != 0xff; i++ {
+            for k := 0; k < 8; k++ {
+               Tr := Zr[k] * Zr[k]
+               Ti := Zi[k] * Zi[k]
+               if Tr+Ti > Limit*Limit {
+                  escaped |= 0x80 >> k
+               }
+               Zi[k] = 2*Zr[k]*Zi[k] + Ci
+               Zr[k] = Tr - Ti + Cr[k]
+            }
          }
 
-         bit_num++
-
-         if bit_num == 8 {
-            out.WriteByte(byte_acc)
-            byte_acc = 0
-            bit_num = 0
-         } else if x == w-1 {
-            byte_acc <<= uint(8-w%8)
-            out.WriteByte(byte_acc)
-            byte_acc = 0
-            bit_num = 0
-         }
+         out.WriteByte(byte(^escaped))
       }
    }
 }

@@ -56,21 +56,21 @@ int main(int argc, char* argv[])
             {
                 for (unsigned k = 0; k < 8; ++k)
                 {
+                    // croftlang/benchmarks: every point takes every step,
+                    // escaped or not, as in the Rust #1 program; the
+                    // original skipped the points that had escaped.
                     const Byte mask = (1 << (7 - k));
-                    if ((bits & mask) == 0)
+                    const double crk  = cr[k];
+                    const double cik  = ci[k];
+                    const double cr2k = crk * crk;
+                    const double ci2k = cik * cik;
+
+                    cr[k] = cr2k - ci2k + cr0[k];
+                    ci[k] = 2.0 * crk * cik + ci0;
+
+                    if (cr2k + ci2k > limitSq)
                     {
-                        const double crk  = cr[k];
-                        const double cik  = ci[k];
-                        const double cr2k = crk * crk;
-                        const double ci2k = cik * cik;
-
-                        cr[k] = cr2k - ci2k + cr0[k];
-                        ci[k] = 2.0 * crk * cik + ci0;
-
-                        if (cr2k + ci2k > limitSq)
-                        {
-                            bits |= mask;
-                        }
+                        bits |= mask;
                     }
                 }
             }

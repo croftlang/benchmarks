@@ -3,6 +3,12 @@
    https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
    contributed by Thomas GODART (based on Greg Buchholz's C program) 
    modified by anon
+
+   croftlang/benchmarks: works out eight points at a time, as the Rust #1
+   program does: the eight points of a byte start at z = c and take each
+   step together, a bit is set for each point whose |z|^2 passes 4, and the
+   byte stops after 50 steps or once all eight have escaped. The width has
+   to be a multiple of 8. The original worked out one point at a time.
 */
 
 ob_implicit_flush(1);
@@ -14,48 +20,43 @@ $w = $h;
 
 printf ("P4\n%d %d\n", $w, $h);
 
-$bit_num = 128;
-$byte_acc = 0;
-
 $yfac = 2.0 / $h;
 $xfac = 2.0 / $w;
 
+$Cr = array_fill(0, 8, 0.0);
+$Zr = $Cr;
+$Zi = $Cr;
+
 for ($y = 0 ; $y < $h ; ++$y)
 {
-   $result = array('c*');
+   $row = '';
 
    $Ci = $y * $yfac - 1.0;
 
-   for ($x = 0 ; $x < $w ; ++$x)
+   for ($x = 0 ; $x < $w ; $x += 8)
    {
-      $Zr = 0; $Zi = 0; $Tr = 0; $Ti = 0.0;
-
-      $Cr = $x * $xfac - 1.5;
-
-      do {
-         for ($i = 0 ; $i < 50 ; ++$i)
-         {
-            $Zi = 2.0 * $Zr * $Zi + $Ci;
-            $Zr = $Tr - $Ti + $Cr;
-            $Tr = $Zr * $Zr;
-            if (($Tr+($Ti = $Zi * $Zi)) > 4.0) break 2;
-         }
-         $byte_acc += $bit_num;
-      } while (FALSE);
-
-      if ($bit_num === 1) {
-         $result[] = $byte_acc;
-         $bit_num = 128;
-         $byte_acc = 0;
-      } else {
-         $bit_num >>= 1;
+      for ($k = 0 ; $k < 8 ; ++$k)
+      {
+         $Cr[$k] = ($x + $k) * $xfac - 1.5;
+         $Zr[$k] = $Cr[$k];
+         $Zi[$k] = $Ci;
       }
+
+      $escaped = 0;
+      for ($i = 0 ; $i < 50 && $escaped !== 0xff ; ++$i)
+      {
+         for ($k = 0 ; $k < 8 ; ++$k)
+         {
+            $Tr = $Zr[$k] * $Zr[$k];
+            $Ti = $Zi[$k] * $Zi[$k];
+            if ($Tr + $Ti > 4.0) $escaped |= 0x80 >> $k;
+            $Zi[$k] = 2.0 * $Zr[$k] * $Zi[$k] + $Ci;
+            $Zr[$k] = $Tr - $Ti + $Cr[$k];
+         }
+      }
+
+      $row .= chr(~$escaped & 0xff);
    }
-   if ($bit_num !== 128) {
-      $result[] = $byte_acc;
-      $bit_num = 128;
-      $byte_acc = 0;
-   }
-   echo call_user_func_array('pack', $result);
+   echo $row;
 }
 

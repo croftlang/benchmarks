@@ -5,7 +5,6 @@
 // contributed by TeXitoi
 
 use std::io::Write;
-const THREADS: usize = 20;
 const MAX_ITER: usize = 50;
 const VLEN: usize = 8;
 const ZEROS: Vecf64 = [0.0; VLEN];
@@ -63,43 +62,23 @@ fn main() {
         .and_then(|s| s.into_string().ok())
         .and_then(|n| n.parse().ok())
         .unwrap_or(200);
-    let inv = 2.0 / size as f64;
-    let mut xvals = vec![0.0; size];
-    let mut yvals = vec![0.0; size];
-    for i in 0..size {
-        xvals[i] = i as f64 * inv - 1.5;
-        yvals[i] = i as f64 * inv - 1.0;
-    }
-    let xloc = &xvals;
-    let yloc = &yvals;
 
-    // croftlang/benchmarks: each of the THREADS blocks of rows is worked out
-    // in turn on this thread, where the original spawned a thread for each.
-    assert!(size % THREADS == 0);// FIXME
-    let handles: Vec<_> = (0..THREADS).map(|e| {
-        let xloc = xloc.to_vec();
-        let yloc = yloc.to_vec();
-        (move || {
-            let mut rows = vec![vec![0 as u8; size / 8]; size / THREADS];
-            for y in 0..size / THREADS {
-                for x in 0..size / 8 {
-                    let mut cr = ZEROS;
-                    let ci = [yloc[y + e * size / THREADS]; VLEN];
-                    for i in 0..VLEN {
-                        cr[i] = xloc[8 * x + i];
-                    }
-                    rows[y][x] = mbrot8(cr, ci);
-                }
-            }
-            rows
-        })()
-    }).collect();
-
-    println!("P4\n{} {}", size, size);
+    // croftlang/benchmarks: one row after another on this thread, each
+    // point's c worked out where it's used, and the bytes written through a
+    // BufWriter. The original split the rows into THREADS blocks, one
+    // thread each, from x and y values worked out beforehand.
     let stdout_unlocked = std::io::stdout();
-    let mut stdout = stdout_unlocked.lock();
-    for row in handles.into_iter().flat_map(|h| h.into_iter()) {
-        stdout.write_all(&row).unwrap();
+    let mut out = std::io::BufWriter::new(stdout_unlocked.lock());
+    write!(out, "P4\n{} {}\n", size, size).unwrap();
+    for y in 0..size {
+        let ci = [2.0 * y as f64 / size as f64 - 1.0; VLEN];
+        for x in (0..size).step_by(VLEN) {
+            let mut cr = ZEROS;
+            for i in 0..VLEN {
+                cr[i] = 2.0 * (x + i) as f64 / size as f64 - 1.5;
+            }
+            out.write_all(&[mbrot8(cr, ci)]).unwrap();
+        }
     }
-    stdout.flush().unwrap();
+    out.flush().unwrap();
 }

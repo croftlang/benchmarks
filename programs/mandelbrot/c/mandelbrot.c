@@ -2,6 +2,12 @@
  * https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
 
    contributed by Greg Buchholz
+
+   croftlang/benchmarks: works out eight points at a time, as the Rust #1
+   program does (contributed by Matt Watson and TeXitoi): the eight points
+   of a byte start at z = c and take each step together, a bit is set for
+   each point whose |z|^2 passes 4, and the byte stops after 50 steps or
+   once all eight have escaped. The width has to be a multiple of 8.
 */
 
 #include<stdio.h>
@@ -9,50 +15,43 @@
 
 int main (int argc, char **argv)
 {
-    int w, h, bit_num = 0;
-    char byte_acc = 0;
-    int i, iter = 50;
-    double x, y, limit = 2.0;
-    double Zr, Zi, Cr, Ci, Tr, Ti;
-    
+    int w, h, x, y, i, k;
+    int iter = 50;
+    double limit = 2.0;
+    double Cr[8], Ci, Zr[8], Zi[8], Tr, Ti;
+    int escaped;
+
     w = h = atoi(argv[1]);
 
     printf("P4\n%d %d\n",w,h);
 
-    for(y=0;y<h;++y) 
+    for(y=0;y<h;++y)
     {
-        for(x=0;x<w;++x)
+        Ci = 2.0*y/h - 1.0;
+        for(x=0;x<w;x+=8)
         {
-            Zr = Zi = Tr = Ti = 0.0;
-            Cr = (2.0*x/w - 1.5); Ci=(2.0*y/h - 1.0);
-        
-            for (i=0;i<iter && (Tr+Ti <= limit*limit);++i)
+            for(k=0;k<8;++k)
             {
-                Zi = 2.0*Zr*Zi + Ci;
-                Zr = Tr - Ti + Cr;
-                Tr = Zr * Zr;
-                Ti = Zi * Zi;
+                Cr[k] = 2.0*(x+k)/w - 1.5;
+                Zr[k] = Cr[k];
+                Zi[k] = Ci;
             }
-       
-            byte_acc <<= 1; 
-            if(Tr+Ti <= limit*limit) byte_acc |= 0x01;
-                
-            ++bit_num; 
 
-            if(bit_num == 8)
+            escaped = 0;
+            for (i=0;i<iter && escaped != 0xff;++i)
             {
-                putc(byte_acc,stdout);
-                byte_acc = 0;
-                bit_num = 0;
+                for(k=0;k<8;++k)
+                {
+                    Tr = Zr[k] * Zr[k];
+                    Ti = Zi[k] * Zi[k];
+                    if(Tr+Ti > limit*limit) escaped |= 0x80 >> k;
+                    Zi[k] = 2.0*Zr[k]*Zi[k] + Ci;
+                    Zr[k] = Tr - Ti + Cr[k];
+                }
             }
-            else if(x == w-1)
-            {
-                byte_acc <<= (8-w%8);
-                putc(byte_acc,stdout);
-                byte_acc = 0;
-                bit_num = 0;
-            }
+
+            putc(~escaped & 0xff,stdout);
         }
-    }	
+    }
+    return 0;
 }
-

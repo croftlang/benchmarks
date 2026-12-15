@@ -31,43 +31,41 @@ object mandelbrot:
       out.write(buf, 0, bufLen)
       out.close()
 
+    // croftlang/benchmarks: works out eight points at a time, as the Rust #1
+    // program does: the eight points of a byte start at z = c and take each
+    // step together, a bit is set for each point whose |z|^2 passes 4, and
+    // the byte stops after 50 steps or once all eight have escaped. The
+    // width has to be a multiple of 8. The Java program works out one point
+    // at a time.
     private def computeRow(y: Int): Unit =
-      var bits = 0
-
       val Ci = y * fac - 1.0
       val bufLocal = buf
+      val Cr = new Array[Double](8)
+      val Zr = new Array[Double](8)
+      val Zi = new Array[Double](8)
       var x = 0
       while x < size do
-        var Zr = 0.0
-        var Zi = 0.0
-        val Cr = x * fac - 1.5
-        var i = 50
-        var ZrN = 0.0
-        var ZiN = 0.0
-        while
-          Zi = 2.0 * Zr * Zi + Ci
-          Zr = ZrN - ZiN + Cr
-          ZiN = Zi * Zi
-          ZrN = Zr * Zr
-          !(ZiN + ZrN > 4.0) && { i -= 1; i > 0 }
-        do ()
-
-        bits = bits << 1
-        if i == 0 then bits += 1
-
-        if x % 8 == 7 then
-          bufLocal(bufLen) = bits.toByte
-          bufLen += 1
-          if bufLen == BUFFER_SIZE then
-            out.write(bufLocal, 0, BUFFER_SIZE)
-            bufLen = 0
-          bits = 0
-        x += 1
-
-      if shift != 0 then
-        bits = bits << shift
-        bufLocal(bufLen) = bits.toByte
+        var k = 0
+        while k < 8 do
+          Cr(k) = (x + k) * fac - 1.5
+          Zr(k) = Cr(k)
+          Zi(k) = Ci
+          k += 1
+        var escaped = 0
+        var i = 0
+        while i < 50 && escaped != 0xff do
+          k = 0
+          while k < 8 do
+            val ZrN = Zr(k) * Zr(k)
+            val ZiN = Zi(k) * Zi(k)
+            if ZrN + ZiN > 4.0 then escaped |= 0x80 >> k
+            Zi(k) = 2.0 * Zr(k) * Zi(k) + Ci
+            Zr(k) = ZrN - ZiN + Cr(k)
+            k += 1
+          i += 1
+        bufLocal(bufLen) = (~escaped).toByte
         bufLen += 1
         if bufLen == BUFFER_SIZE then
           out.write(bufLocal, 0, BUFFER_SIZE)
           bufLen = 0
+        x += 8

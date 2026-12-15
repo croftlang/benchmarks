@@ -38,41 +38,36 @@ class mandelbrot {
          out.close();
       }
 
+      // croftlang/benchmarks: works out eight points at a time, as the
+      // Rust #1 program does: the eight points of a byte start at z = c and
+      // take each step together, a bit is set for each point whose |z|^2
+      // passes 4, and the byte stops after 50 steps or once all eight have
+      // escaped. The width has to be a multiple of 8. The original worked
+      // out one point at a time.
       private void computeRow(int y) throws IOException
       {
-         int bits = 0;
-
          final double Ci = (y*fac - 1.0);
-          final byte[] bufLocal = buf;
-          for (int x = 0; x<size;x++) {
-            double Zr = 0.0;
-            double Zi = 0.0;
-            double Cr = (x*fac - 1.5);
-            int i = 50;
-            double ZrN = 0;
-            double ZiN = 0;
-            do {
-               Zi = 2.0 * Zr * Zi + Ci;
-               Zr = ZrN - ZiN + Cr;
-               ZiN = Zi * Zi;
-               ZrN = Zr * Zr;
-            } while (!(ZiN + ZrN > 4.0) && --i > 0);
-
-            bits = bits << 1;
-            if (i == 0) bits++;
-
-            if (x%8 == 7) {
-                bufLocal[bufLen++] = (byte) bits;
-                if ( bufLen == BUFFER_SIZE) {
-                    out.write(bufLocal, 0, BUFFER_SIZE);
-                    bufLen = 0;
-                }
-               bits = 0;
+         final byte[] bufLocal = buf;
+         final double[] Cr = new double[8];
+         final double[] Zr = new double[8];
+         final double[] Zi = new double[8];
+         for (int x = 0; x<size; x+=8) {
+            for (int k = 0; k<8; k++) {
+               Cr[k] = (x+k)*fac - 1.5;
+               Zr[k] = Cr[k];
+               Zi[k] = Ci;
             }
-         }
-         if (shift!=0) {
-            bits = bits << shift;
-            bufLocal[bufLen++] = (byte) bits;
+            int escaped = 0;
+            for (int i = 0; i<50 && escaped != 0xff; i++) {
+               for (int k = 0; k<8; k++) {
+                  double ZrN = Zr[k] * Zr[k];
+                  double ZiN = Zi[k] * Zi[k];
+                  if (ZrN + ZiN > 4.0) escaped |= 0x80 >> k;
+                  Zi[k] = 2.0 * Zr[k] * Zi[k] + Ci;
+                  Zr[k] = ZrN - ZiN + Cr[k];
+               }
+            }
+            bufLocal[bufLen++] = (byte) ~escaped;
             if ( bufLen == BUFFER_SIZE) {
                 out.write(bufLocal, 0, BUFFER_SIZE);
                 bufLen = 0;
