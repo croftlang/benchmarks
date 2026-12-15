@@ -177,21 +177,24 @@ package body Nbody_Pck is
 
    begin
       for I in I_Name loop
-         for J in Body_Name'Succ (I) .. Body_Name'Last loop
-            Dx := Bodies (I).X - Bodies (J).X;
-            Dy := Bodies (I).Y - Bodies (J).Y;
-            Dz := Bodies (I).Z - Bodies (J).Z;
+         for J in Body_Name loop
+            if J > I then
+               Dx := Bodies (I).X - Bodies (J).X;
+               Dy := Bodies (I).Y - Bodies (J).Y;
+               Dz := Bodies (I).Z - Bodies (J).Z;
 
-            Dist_sq := Dx*Dx + Dy*Dy + Dz*Dz;
-            Mag     := Dt / (Dist_sq * Math.Sqrt (Dist_sq));
+               Dist_sq := Dx*Dx + Dy*Dy + Dz*Dz;
+               Mag     := Dt / (Dist_sq * Math.Sqrt (Dist_sq));
 
-            Bodies (I).Vx := Bodies (I).Vx - Dx * Bodies (J).Mass * Mag;
-            Bodies (I).Vy := Bodies (I).Vy - Dy * Bodies (J).Mass * Mag;
-            Bodies (I).Vz := Bodies (I).Vz - Dz * Bodies (J).Mass * Mag;
+               Bodies (I).Vx := Bodies (I).Vx - Dx * Bodies (J).Mass * Mag;
+               Bodies (I).Vy := Bodies (I).Vy - Dy * Bodies (J).Mass * Mag;
+               Bodies (I).Vz := Bodies (I).Vz - Dz * Bodies (J).Mass * Mag;
 
-            Bodies (J).Vx := Bodies (J).Vx + Dx * Bodies (I).Mass * Mag;
-            Bodies (J).Vy := Bodies (J).Vy + Dy * Bodies (I).Mass * Mag;
-            Bodies (J).Vz := Bodies (J).Vz + Dz * Bodies (I).Mass * Mag;
+               Bodies (J).Vx := Bodies (J).Vx + Dx * Bodies (I).Mass * Mag;
+               Bodies (J).Vy := Bodies (J).Vy + Dy * Bodies (I).Mass * Mag;
+               Bodies (J).Vz := Bodies (J).Vz + Dz * Bodies (I).Mass * Mag;
+
+            end if;
          end loop;
       end loop;
 
