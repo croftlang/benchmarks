@@ -69,7 +69,9 @@ Clang compiles the count without branches, and going by its times so does
 Java's JIT, so it's far faster there. Counting is the reference because it's
 faster for most of the languages: C, C++, Rust and Croft (whose C clang
 compiles) share clang's LLVM back end, and Scala shares Java's JIT. Go,
-JavaScript, Python and PHP pay for it.
+JavaScript, Python, PHP and Ada pay for it. Ada's program went from 2.6 to
+4.3 s with GNAT's default checks on (2.2 s with `-gnatp`), and Python's from
+26 to 41 s, since it no longer finds the letter with `bisect`.
 
 The C program's floats, with the chances multiplied by IM so that the random
 number needn't be divided, were a trick of its own, so it now uses doubles
@@ -124,7 +126,10 @@ seconds:
 | Go | 1.02 | 1.24 |
 | Rust | 0.83 | 0.54 |
 
-Arrays first only helps Rust, so the reference works through the pairs. The
+Arrays first only helps Rust, so the reference works through the pairs.
+Rust's program went from 0.55 to 0.84 s with it, Go's (which also stops
+adding body i's changes up in local variables) from 0.84 to 1.0 s, and
+Python's from 71 to 86 s. The
 C and C++ programs' functions are `static`, which lets clang inline `advance`
 into the loop in `main`, where it can see there are five bodies; without
 that, C took 1.17 s and C++ 1.1 s.
