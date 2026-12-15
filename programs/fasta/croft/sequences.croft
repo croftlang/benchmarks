@@ -73,7 +73,10 @@ context Sequences {
         loop (let i where Range(1, length)) {
           set last = (last * IA + IC) % IM
           let r = last.to_float()
-          let picked = letters.find(w -> r < w.below).map(w -> w.letter)
+          // Count the letters whose chances are all below r, as the C
+          // program does, rather than stop at the first one above it.
+          let below = letters.count(w -> w.below <= r)
+          let picked = letters.get(below).map(w -> w.letter)
           set line = line + picked.unwrap_or(letters.last().map(w -> w.letter).unwrap_or("a"))
         }
         Console.print(line)

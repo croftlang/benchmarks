@@ -80,5 +80,9 @@ problem. They follow the same algorithm as the others and print the same
 output. They're timed as `croft run` builds them, with every runtime check
 on.
 
-They need a `croft` newer than 0.8.0, for `sqrt`, `to_float`, format codes,
-`List.set` and `Console.write_bytes`.
+fasta picks each letter by counting the cumulative chances below the random
+number, as the C and C++ programs do. The Rust and Go programs stop at the
+first chance above it instead.
+
+They need `croft` 0.9.0 or newer, for `sqrt`, `to_float`, format codes,
+exponent literals, `List.set` and `Console.write_bytes`.
