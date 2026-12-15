@@ -6,8 +6,14 @@
 # the problem's check size and {n} the size to run.
 # `version` prints the toolchain's version for the results.
 #
-# Flags follow the Benchmarks Game's own make and command lines, with its
-# `-march=ivybridge` swapped for `-march=native`.
+# Each compiled language builds at its compiler's top standard optimisation
+# level for a release, for this machine's CPU where the compiler takes that
+# (`-march=native`, `-C target-cpu=native`), with the language's usual
+# runtime checks left on: no `-gnatp` for Ada, no unchecked Rust. Go always
+# optimises and has no `-O` switch. The flags otherwise follow the Benchmarks
+# Game's own make and command lines, with its `-march=ivybridge` swapped for
+# `-march=native`. Croft builds as `croft run` builds it, at -O2, until
+# croft.toml's `optimise = "speed"` is released. See README.md.
 
 [c]
 name = "C"
