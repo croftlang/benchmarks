@@ -84,5 +84,5 @@ fasta picks each letter by counting the cumulative chances below the random
 number, as the C and C++ programs do. The Rust and Go programs stop at the
 first chance above it instead.
 
-They need `croft` 0.9.0 or newer, for `sqrt`, `to_float`, format codes,
+They need `croft` 0.9.1 or newer, for `sqrt`, `to_float`, format codes,
 exponent literals, `List.set` and `Console.write_bytes`.
