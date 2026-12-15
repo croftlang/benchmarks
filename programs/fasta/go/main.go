@@ -5,6 +5,10 @@
  * Based on C program by Joern Inge Vestgaarden
  * and Jorge Peixoto de Morais Neto.
  * flag.Arg hack by Isaac Gouy
+ *
+ * croftlang/benchmarks: picks each letter by counting the cumulative
+ * chances at or below the random number, as the C #5 program does, where
+ * the original stopped at the first one at or above it.
  */
 
 package main
@@ -73,7 +77,7 @@ const (
 // Each element of genelist is a struct with a character and
 // a floating point number p between 0 and 1.
 // RandomFasta generates a random float r and
-// finds the first element such that p >= r.
+// counts the elements such that p <= r, which picks the next one.
 // This is a weighted random selection.
 // RandomFasta then prints the character of the array element.
 // This sequence is repeated count times.
@@ -86,12 +90,13 @@ func RandomFasta(genelist []AminoAcid, count int) {
          lastrandom = (lastrandom*IA + IC) % IM
          // Integer to float conversions are faster if the integer is signed.
          r := float64(int(lastrandom)) / IM
+         count := 0
          for _, v := range genelist {
-            if v.p >= r {
-               buf[pos] = v.c
-               break
+            if v.p <= r {
+               count++
             }
          }
+         buf[pos] = genelist[count].c
       }
       buf[line] = '\n'
       out.Write(buf[0 : line+1])

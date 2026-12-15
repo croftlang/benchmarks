@@ -6,6 +6,13 @@
 //   https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
 //   modified by Mehmet D. AKIN
 //   modified by Rikard Mustajärvi
+//
+// croftlang/benchmarks: the chances and the random numbers are doubles, each
+// random number is last / IM, and a letter is picked by counting the
+// cumulative chances at or below it, as the C #5 program does; the repeated
+// sequence is copied a line at a time from ALU with its first line added to
+// the end. The Java program used floats, multiplied by 1.0f / IM, stopped at
+// the first chance above the number, and copied ALU a letter at a time.
 
 import java.io.OutputStream
 
@@ -75,6 +82,10 @@ object fasta:
                       nChars0: Int, writer: OutputStream): Unit =
     var nChars = nChars0
     val aluBytes = alu.getBytes
+    val aluLength = aluBytes.length
+    val extended = new Array[Byte](aluLength + LINE_LENGTH)
+    System.arraycopy(aluBytes, 0, extended, 0, aluLength)
+    System.arraycopy(aluBytes, 0, extended, aluLength, LINE_LENGTH)
     var aluIndex = 0
 
     val buffer = new Array[Byte](BUFFER_SIZE)
@@ -94,13 +105,10 @@ object fasta:
         writer.write(buffer, 0, bufferIndex)
         bufferIndex = 0
 
-      var i = 0
-      while i < chunkSize do
-        if aluIndex == aluBytes.length then aluIndex = 0
-        buffer(bufferIndex) = aluBytes(aluIndex)
-        bufferIndex += 1
-        aluIndex += 1
-        i += 1
+      System.arraycopy(extended, aluIndex, buffer, bufferIndex, chunkSize)
+      bufferIndex += chunkSize
+      aluIndex += chunkSize
+      if aluIndex >= aluLength then aluIndex -= aluLength
       buffer(bufferIndex) = '\n'
       bufferIndex += 1
 
@@ -118,12 +126,12 @@ object fasta:
     out.close()
 
 final class FloatProbFreq(val chars: Array[Byte], probs0: Array[Double]):
-  val probs: Array[Float] = new Array[Float](probs0.length)
+  val probs: Array[Double] = new Array[Double](probs0.length)
 
   locally:
     var i = 0
     while i < probs0.length do
-      probs(i) = probs0(i).toFloat
+      probs(i) = probs0(i)
       i += 1
     makeCumulative()
 
@@ -132,7 +140,7 @@ final class FloatProbFreq(val chars: Array[Byte], probs0: Array[Double]):
     var i = 0
     while i < probs.length do
       cp += probs(i)
-      probs(i) = cp.toFloat
+      probs(i) = cp
       i += 1
 
   def selectRandomIntoBuffer(buffer: Array[Byte], bufferIndex0: Int, nRandom: Int): Int =
@@ -143,19 +151,14 @@ final class FloatProbFreq(val chars: Array[Byte], probs0: Array[Double]):
 
     var rIndex = 0
     while rIndex < nRandom do
-      val r = FloatProbFreq.random(1.0f)
+      val r = FloatProbFreq.random(1.0)
+      var count = 0
       var i = 0
-      var found = false
-      while !found && i < len do
-        if r < probs(i) then
-          buffer(bufferIndex) = chars(i)
-          bufferIndex += 1
-          found = true
+      while i < len do
+        if probs(i) <= r then count += 1
         i += 1
-
-      if !found then
-        buffer(bufferIndex) = chars(len - 1)
-        bufferIndex += 1
+      buffer(bufferIndex) = chars(count)
+      bufferIndex += 1
       rIndex += 1
 
     bufferIndex
@@ -164,7 +167,6 @@ object FloatProbFreq:
   private var last = 42
 
   // pseudo-random number generator
-  def random(max: Float): Float =
-    val oneOverIM = 1.0f / fasta.IM
+  def random(max: Double): Double =
     last = (last * fasta.IA + fasta.IC) % fasta.IM
-    max * last * oneOverIM
+    max * last / fasta.IM

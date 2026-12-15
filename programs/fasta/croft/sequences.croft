@@ -26,7 +26,7 @@ context Sequences {
   fn cumulative(letters: List<String>, chances: List<Float>): List<Weighted> =
     letters.map(l -> Weighted {
       letter: l,
-      below: chances.take(letters.index_of(l).unwrap_or(0) + 1).fold(0.0, (total, c) -> total + c) * IM.to_float(),
+      below: chances.take(letters.index_of(l).unwrap_or(0) + 1).fold(0.0, (total, c) -> total + c),
     })
 
   fn iub(): List<Weighted> = cumulative(
@@ -72,7 +72,7 @@ context Sequences {
         let line: String where Length(0, LINE) = ""
         loop (let i where Range(1, length)) {
           set last = (last * IA + IC) % IM
-          let r = last.to_float()
+          let r = last.to_float() / IM.to_float()
           // Count the letters whose chances are all below r, as the C
           // program does, rather than stop at the first one above it.
           let below = letters.count(w -> w.below <= r)

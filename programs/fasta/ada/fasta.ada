@@ -5,6 +5,12 @@
 -- contributed by Pascal Obry on 2005/04/07
 -- modified by Gautier de Montmollin
 -- modified by Georg Bauhaus, Jonathan Parker (July 2011)
+--
+-- croftlang/benchmarks: picks each letter by counting the cumulative
+-- chances at or below the random number, over the set's own letters, as
+-- the C #5 program does, and the random number is State / IM. The original
+-- stopped at the first chance above the number, looking through a table
+-- of 15 for either set, and multiplied by 1.0 / IM.
 
 with Ada.Command_Line;
 with GNAT.Float_Control;
@@ -136,16 +142,14 @@ package body Sequence.Creation is
    is
       function Random_Nucleotide return Character is
          r : constant Real := Gen_Random (1.0);
-         Result : Character := 'J';
+         Count : Nucleotide_Index := Nucleotides'First;
       begin
-         Choose_Random: 
-         for i in Nucleo_Cumulative'Range loop
-            if Nucleo_Cumulative(i).P > r then
-               Result := Nucleo_Cumulative(i).C;
-               exit Choose_Random;
+         for i in Nucleotides'Range loop
+            if Nucleo_Cumulative(i).P <= r then
+               Count := Count + 1;
             end if;
-         end loop Choose_Random;
-         return Result;
+         end loop;
+         return Nucleo_Cumulative(Count).C;
       end Random_Nucleotide;
 
       Sum  : Real;
@@ -300,7 +304,7 @@ package body LCG_Random is
       IC : constant :=  29_573;
    begin
       State := (State * IA + IC) mod IM;
-      return (Max * Real (Signed (State))) * (1.0 / Real (IM));
+      return (Max * Real (Signed (State))) / Real (IM);
    end Gen_Random;
 
 end LCG_Random;

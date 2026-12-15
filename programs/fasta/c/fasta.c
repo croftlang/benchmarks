@@ -2,6 +2,11 @@
 // https://salsa.debian.org/benchmarksgame-team/benchmarksgame/
 //
 // Contributed by Jeremy Zerfas
+//
+// croftlang/benchmarks: the chances and the random numbers are doubles, and
+// each random number is seed / IM, from 0 to 1, as in the Go #1 program;
+// the original used floats, with the cumulative chances multiplied by IM
+// so that the random number didn't need dividing.
 
 // This controls the width of lines that are output by this program.
 #define MAXIMUM_LINE_WIDTH   60
@@ -16,7 +21,7 @@ typedef intptr_t intnative_t;
 
 typedef struct{
    char letter;
-   float probability;
+   double probability;
 } nucleotide_info;
 
 
@@ -76,10 +81,10 @@ static void repeat_And_Wrap_String(const char string_To_Repeat[],
 #define IA      3877
 #define IC      29573
 #define SEED   42
-static inline float get_LCG_Pseudorandom_Number(const float max){
+static inline double get_LCG_Pseudorandom_Number(const double max){
    static uint32_t seed=SEED;
    seed=(seed*IA + IC)%IM;
-   return max/IM*seed;
+   return max*seed/IM;
 }
 
 
@@ -93,18 +98,12 @@ static void generate_And_Wrap_Pseudorandom_DNA_Sequence(
   const intnative_t number_Of_Nucleotides,
   const intnative_t number_Of_Characters_To_Create){
 
-   // Cumulate the probabilities. Note that the probability is being multiplied
-   // by IM because later on we'll also be calling the random number generator
-   // with a value that is multiplied by IM. Since the random number generator
-   // does a division by IM this allows the compiler to cancel out the
-   // multiplication and division by IM with each other without requiring any
-   // changes to the random number generator code whose code was explicitly
-   // defined in the rules.
-   float cumulative_Probabilities[number_Of_Nucleotides],
+   // Cumulate the probabilities.
+   double cumulative_Probabilities[number_Of_Nucleotides],
      cumulative_Probability=0.0;
    for(intnative_t i=0; i<number_Of_Nucleotides; i++){
       cumulative_Probability+=nucleotides_Information[i].probability;
-      cumulative_Probabilities[i]=cumulative_Probability*IM;
+      cumulative_Probabilities[i]=cumulative_Probability;
    }
 
    char line[MAXIMUM_LINE_WIDTH+1];
@@ -125,7 +124,7 @@ static void generate_And_Wrap_Pseudorandom_DNA_Sequence(
       // Fill up the line with characters from nucleotides_Information[] that
       // are selected by looking up a pseudorandom number.
       for(intnative_t column=0; column<line_Length; column++){
-         const float r=get_LCG_Pseudorandom_Number(IM);
+         const double r=get_LCG_Pseudorandom_Number(1.0);
 
          // Count the number of nucleotides with a probability less than what
          // was selected by the random number generator and then use that

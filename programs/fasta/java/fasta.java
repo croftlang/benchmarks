@@ -4,6 +4,14 @@
  *
  * modified by Mehmet D. AKIN
  * modified by Rikard Mustajärvi
+ *
+ * croftlang/benchmarks: the chances and the random numbers are doubles,
+ * each random number is last / IM, and a letter is picked by counting the
+ * cumulative chances at or below it, as the C #5 program does; the
+ * repeated sequence is copied a line at a time from ALU with its first line
+ * added to the end. The original used floats, multiplied by 1.0f / IM,
+ * stopped at the first chance above the number, and copied ALU a letter at
+ * a time.
  */
 
 import java.io.IOException;
@@ -100,6 +108,10 @@ class fasta {
           int nChars, OutputStream writer) throws IOException
     {
        final byte[] aluBytes = alu.getBytes();
+       final int aluLength = aluBytes.length;
+       final byte[] extended = new byte[aluLength + LINE_LENGTH];
+       System.arraycopy(aluBytes, 0, extended, 0, aluLength);
+       System.arraycopy(aluBytes, 0, extended, aluLength, LINE_LENGTH);
        int aluIndex = 0;
 
        final int LINE_LENGTH = fasta.LINE_LENGTH;
@@ -129,12 +141,11 @@ class fasta {
                 bufferIndex = 0;
            }
 
-           for (int i = 0; i < chunkSize; i++) {
-              if (aluIndex == aluBytes.length) {
-                 aluIndex = 0;
-              }
-
-              buffer[bufferIndex++] = aluBytes[aluIndex++];
+           System.arraycopy(extended, aluIndex, buffer, bufferIndex, chunkSize);
+           bufferIndex += chunkSize;
+           aluIndex += chunkSize;
+           if (aluIndex >= aluLength) {
+              aluIndex -= aluLength;
            }
            buffer[bufferIndex++] = '\n';
 
@@ -162,13 +173,13 @@ class fasta {
     public static final class FloatProbFreq {
        static int last = 42;
        final byte[] chars;
-       final float[] probs;
+       final double[] probs;
 
        public FloatProbFreq(byte[] chars, double[] probs) {
           this.chars = chars;
-          this.probs = new float[probs.length];
+          this.probs = new double[probs.length];
           for (int i = 0; i < probs.length; i++) {
-             this.probs[i] = (float)probs[i];
+             this.probs[i] = probs[i];
           }
           makeCumulative();
        }
@@ -177,37 +188,34 @@ class fasta {
             double cp = 0.0;
             for (int i = 0; i < probs.length; i++) {
                 cp += probs[i];
-                probs[i] = (float)cp;
+                probs[i] = cp;
             }
         }
 
        public final int selectRandomIntoBuffer(
              byte[] buffer, int bufferIndex, final int nRandom) {
           final byte[] chars = this.chars;
-          final float[] probs = this.probs;
+          final double[] probs = this.probs;
           final int len = probs.length;
 
-          outer:
           for (int rIndex = 0; rIndex < nRandom; rIndex++) {
-             final float r = random(1.0f);
-                for (int i = 0; i < len; i++) {
-                 if (r < probs[i]) {
-                    buffer[bufferIndex++] = chars[i];
-                    continue outer;
-                 }
-              }
-
-                buffer[bufferIndex++] = chars[len-1];
+             final double r = random(1.0);
+             int count = 0;
+             for (int i = 0; i < len; i++) {
+                if (probs[i] <= r) {
+                   count++;
+                }
+             }
+             buffer[bufferIndex++] = chars[count];
           }
 
             return bufferIndex;
        }
 
         // pseudo-random number generator
-        public static final float random(final float max) {
-           final float oneOverIM = (1.0f/ IM);
+        public static final double random(final double max) {
             last = (last * IA + IC) % IM;
-            return max * last * oneOverIM;
+            return max * last / IM;
         }
     }
 }

@@ -3,7 +3,17 @@
 
    Naive transliteration from Drake Diedrich's C program
    contributed by Isaac Gouy 
+
+   croftlang/benchmarks: follows the C #5 program a line at a time: a
+   letter is picked by counting the cumulative chances at or below the
+   random number, the repeated sequence is copied a line at a time from ALU
+   with its first line added to the end, and the lines go into a 64 KB
+   buffer that's written when full. The original took away each chance in
+   turn until the number went below 0, built each line as a string a
+   letter at a time, and wrote each line with process.stdout.write.
 */
+
+const fs = require('fs')
 
 const IM = 139968
 const IA = 3877
@@ -41,60 +51,78 @@ const  homosapiensP = [
 
 const LINELEN = 60
 
-// slowest character-at-a-time output
+/* output buffer, written when full */
+const out = Buffer.alloc(65536)
+let used = 0
+function write(bytes, length) {
+   if (used + length > out.length) {
+      fs.writeSync(1, out, 0, used)
+      used = 0
+   }
+   bytes.copy(out, used, 0, length)
+   used += length
+}
+function flush() {
+   fs.writeSync(1, out, 0, used)
+   used = 0
+}
+function writeText(text) {
+   const bytes = Buffer.from(text)
+   write(bytes, bytes.length)
+}
+
 function repeatFasta(seq, n) {
    const len = seq.length
-   let i
-   /* explicit line buffer */     
-   let b = "";     
-   for (i=0; i<n; i++) { 
-      b += seq[i % len]
-      if (i % LINELEN == LINELEN - 1) {
-         b += "\n"
-         process.stdout.write(b) 
-         b = ""        
-      }
-   }
-   if (i % LINELEN != 0) {   
-      b += "\n"   
-      process.stdout.write(b) 
+   const extended = Buffer.from(seq + seq.slice(0, LINELEN))
+   const line = Buffer.alloc(LINELEN + 1)
+   let pos = 0
+   while (n > 0) {
+      const length = n < LINELEN ? n : LINELEN
+      extended.copy(line, 0, pos, pos + length)
+      line[length] = 10
+      write(line, length + 1)
+      pos += length
+      if (pos >= len) pos -= len
+      n -= length
    }
 }
 
 function randomFasta(seq, probability, n) {
    const len = seq.length
-   let i, j
-   /* explicit line buffer */     
-   let b = "";     
-   for (i=0; i<n; i++) {
-      let v = fastaRand(1.0)       
-      /* slowest idiomatic linear lookup.  Fast if len is short though. */
-      for (j=0; j<len-1; j++) {  
-         v -= probability[j]
-         if (v<0) break     
-      }
-      b += seq[j]  
-      if (i % LINELEN == LINELEN - 1) {
-         b += "\n"
-         process.stdout.write(b) 
-         b = ""        
-      }  
+   const letters = Buffer.from(seq)
+   const cumulative = new Float64Array(len)
+   let sum = 0
+   for (let j = 0; j < len; j++) {
+      sum += probability[j]
+      cumulative[j] = sum
    }
-   if (i % LINELEN != 0) {   
-      b += "\n"   
-      process.stdout.write(b) 
+   const line = Buffer.alloc(LINELEN + 1)
+   while (n > 0) {
+      const length = n < LINELEN ? n : LINELEN
+      for (let i = 0; i < length; i++) {
+         const r = fastaRand(1.0)
+         let count = 0
+         for (let j = 0; j < len; j++) {
+            if (cumulative[j] <= r) count++
+         }
+         line[i] = letters[count]
+      }
+      line[length] = 10
+      write(line, length + 1)
+      n -= length
    }
 }
 
 function main(n) {
-   process.stdout.write(">ONE Homo sapiens alu\n")    
+   writeText(">ONE Homo sapiens alu\n")    
    repeatFasta(ALU, n*2)
    
-   process.stdout.write(">TWO IUB ambiguity codes\n")     
+   writeText(">TWO IUB ambiguity codes\n")     
    randomFasta(iub, iubP, n*3)   
    
-   process.stdout.write(">THREE Homo sapiens frequency\n")     
+   writeText(">THREE Homo sapiens frequency\n")     
    randomFasta(homosapiens, homosapiensP, n*5)     
+   flush()
 }            
 
 main(+process.argv[2] || 1000)

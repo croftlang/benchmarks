@@ -4,12 +4,19 @@
 // contributed by the Rust Project Developers
 // contributed by TeXitoi
 // contributed by Matt Brubeck
+//
+// croftlang/benchmarks: follows the C #5 program (contributed by Jeremy
+// Zerfas) a line at a time: each random number is seed / IM as an f64, a
+// letter is picked by counting the cumulative chances at or below it, and
+// the repeated sequence is copied a line at a time from ALU with its first
+// line added to the end. The original compared the seed with integer
+// thresholds, stopping at the first one above it, cycled through ALU a
+// letter at a time, and filled blocks of 1024 lines before writing them.
 
 use std::env::args;
 use std::io::{self, Write, BufWriter};
 
 const LINE_LENGTH: usize = 60;
-const BLOCK_SIZE: usize = LINE_LENGTH * 1024;
 const IM: u32 = 139968;
 
 /// Pseudo-random number generator
@@ -18,50 +25,57 @@ struct Rng(u32);
 impl Rng {
     fn new() -> Self { Rng(42) }
 
-    fn gen(&mut self, probabilities: &[(u32, u8)], block: &mut [u8]) {
-        for i in block.iter_mut() {
-            self.0 = (self.0 * 3877 + 29573) % IM;
-            *i = probabilities.iter().find(|&&(p, _)| p >= self.0).unwrap().1;
-        }
+    fn gen(&mut self, max: f64) -> f64 {
+        self.0 = (self.0 * 3877 + 29573) % IM;
+        max * self.0 as f64 / IM as f64
     }
 }
 
 /// From a probability distribution, generate a cumulative probability distribution.
-fn cumulative_probabilities(ps: &[(char, f32)]) -> Vec<(u32, u8)> {
+fn cumulative_probabilities(ps: &[(char, f64)]) -> Vec<(f64, u8)> {
     ps.iter().scan(0., |sum, &(c, p)| {
         *sum += p;
-        Some(((*sum * IM as f32).floor() as u32, c as u8))
+        Some((*sum, c as u8))
     }).collect()
 }
 
-/// Output FASTA data from the provided generator function.
-fn make_fasta<F, W>(n: usize, mut f: F, w: &mut W) -> io::Result<()>
-    where F: FnMut(&mut [u8]), W: Write
-{
-    let mut block = vec![0; BLOCK_SIZE];
-
-    // Write whole blocks.
-    let num_blocks = n / BLOCK_SIZE;
-    for _ in 0..num_blocks {
-        f(&mut block);
-        write(&block, w)?;
-    }
-
-    // Write trailing block.
-    let trailing_len = n % BLOCK_SIZE;
-    if trailing_len > 0 {
-        f(&mut block[..trailing_len]);
-        write(&block[..trailing_len], w)?;
+/// Output `n` letters of `alu` over and over in 60-column lines.
+fn make_repeat<W: Write>(n: usize, alu: &[u8], w: &mut W) -> io::Result<()> {
+    let mut extended = alu.to_vec();
+    extended.extend_from_slice(&alu[..LINE_LENGTH]);
+    let mut line = [0u8; LINE_LENGTH + 1];
+    let mut pos = 0;
+    let mut left = n;
+    while left > 0 {
+        let length = left.min(LINE_LENGTH);
+        line[..length].copy_from_slice(&extended[pos..pos + length]);
+        line[length] = b'\n';
+        w.write_all(&line[..length + 1])?;
+        pos += length;
+        if pos >= alu.len() {
+            pos -= alu.len();
+        }
+        left -= length;
     }
     Ok(())
 }
 
-/// Print FASTA data in 60-column lines.
-#[inline(always)]
-fn write<W: Write>(block: &[u8], output: &mut W) -> io::Result<()> {
-    for chunk in block.chunks(LINE_LENGTH) {
-        output.write_all(chunk)?;
-        output.write_all(b"\n")?;
+/// Output `n` letters picked at random by weight in 60-column lines.
+fn make_random<W: Write>(n: usize, probabilities: &[(f64, u8)], rng: &mut Rng, w: &mut W)
+    -> io::Result<()>
+{
+    let mut line = [0u8; LINE_LENGTH + 1];
+    let mut left = n;
+    while left > 0 {
+        let length = left.min(LINE_LENGTH);
+        for place in line[..length].iter_mut() {
+            let r = rng.gen(1.0);
+            let count = probabilities.iter().filter(|&&(p, _)| p <= r).count();
+            *place = probabilities[count].1;
+        }
+        line[length] = b'\n';
+        w.write_all(&line[..length + 1])?;
+        left -= length;
     }
     Ok(())
 }
@@ -77,12 +91,9 @@ fn run(n: usize) -> io::Result<()> {
           AAAAATACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCAGCTACTCGGGAG\
           GCTGAGGCAGGAGAATCGCTTGAACCCGGGAGGCGGAGGTTGCAGTGAGCCGAGATCGCG\
           CCACTGCACTCCAGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA";
-    let mut it = ALU.iter().cloned().cycle();
 
     writeln!(out, ">ONE Homo sapiens alu")?;
-    make_fasta(n * 2, |block| for i in block {
-        *i = it.next().unwrap()
-    }, &mut out)?;
+    make_repeat(n * 2, ALU, &mut out)?;
 
     // Generate DNA sequences by weighted random selection from two alphabets.
 
@@ -98,12 +109,12 @@ fn run(n: usize) -> io::Result<()> {
     let mut rng = Rng::new();
 
     writeln!(out, ">TWO IUB ambiguity codes")?;
-    make_fasta(n * 3, |block| rng.gen(&p0, block), &mut out)?;
+    make_random(n * 3, &p0, &mut rng, &mut out)?;
 
     writeln!(out, ">THREE Homo sapiens frequency")?;
-    make_fasta(n * 5, |block| rng.gen(&p1, block), &mut out)?;
+    make_random(n * 5, &p1, &mut rng, &mut out)?;
 
-    Ok(())
+    out.flush()
 }
 
 fn main() {

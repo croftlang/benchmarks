@@ -6,6 +6,12 @@
    modified by The Anh to compile with g++ 4.3.2
    modified by Branimir Maksimovic
    modified by Kim Walisch
+
+   croftlang/benchmarks: the chances and the random numbers are doubles, and
+   each random number is last / IM, as in the Go #1 program; the original
+   used floats and multiplied by 1.0f / IM. The repeated sequence is copied
+   a line at a time from ALU with its first line added to the end, as the
+   C and Go programs do, where the original took a letter at a time.
 */
 
 #include <cstdio>
@@ -30,7 +36,7 @@ const int LENGTH = 60;
 
 struct IUB
 {
-  float p;
+  double p;
   char c;
 };
 
@@ -61,30 +67,34 @@ std::vector<IUB> homosapiens =
   { 0.3015094502008, 't' }
 };
 
-inline float gen_random(float max = 1.0f)
+inline double gen_random(double max = 1.0)
 {
   static const int IM = 139968, IA = 3877, IC = 29573;
   static int last = 42;
   last = (last * IA + IC) % IM;
-  return max * last * (1.0f / IM);
+  return max * last / IM;
 }
 
-class Repeat {
-public:
-  Repeat(const char* alu)
-    : alu(alu), size(std::strlen(alu)), i(0)
-  { }
-  char operator()()
+void make_repeat(const char* id, const char* desc, int n, const char* alu)
+{
+  std::printf(">%s %s\n", id, desc);
+  const int size = std::strlen(alu);
+  std::vector<char> extended(alu, alu + size);
+  extended.insert(extended.end(), alu, alu + LENGTH);
+  char line[LENGTH + 1];
+  int pos = 0;
+  while (n > 0)
   {
-    if (i >= size)
-      i = 0;
-    return alu[i++];
+    const int length = std::min(n, LENGTH);
+    std::memcpy(line, extended.data() + pos, length);
+    line[length] = '\n';
+    std::fwrite(line, 1, length + 1, stdout);
+    pos += length;
+    if (pos >= size)
+      pos -= size;
+    n -= length;
   }
-private:
-  const char* alu;
-  const std::size_t size;
-  std::size_t i;
-};
+}
 
 class Random {
 public:
@@ -93,7 +103,7 @@ public:
   { }
   char operator()()
   {
-    const float p = gen_random(1.0f);
+    const double p = gen_random(1.0);
     const std::size_t count = std::count_if(i.begin(), i.end(),
         [p] (IUB i) { return p >= i.p; });
     return i[count].c;
@@ -137,7 +147,7 @@ int main(int argc, char *argv[])
    make_cumulative(iub);
    make_cumulative(homosapiens);
 
-   make("ONE"  , "Homo sapiens alu"      , n * 2, Repeat(alu));
+   make_repeat("ONE", "Homo sapiens alu", n * 2, alu);
    make("TWO"  , "IUB ambiguity codes"   , n * 3, Random(iub));
    make("THREE", "Homo sapiens frequency", n * 5, Random(homosapiens));
 }

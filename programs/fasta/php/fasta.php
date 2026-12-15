@@ -5,17 +5,20 @@
    contributed by Wing-Chung Leung
    modified by Isaac Gouy
    modified by anon
+
+   croftlang/benchmarks: works out each random number as the letter is
+   picked, and picks it by counting the cumulative chances at or below the
+   number, as the C #5 program does, and copies the repeated sequence a
+   line at a time from ALU with its first line added to the end. The
+   original worked out a line's random numbers into an array first,
+   stopped at the first chance above each, and copied each line of the
+   repeat in one or two parts.
  */
 
 ob_implicit_flush(1);
 ob_start(NULL, 4096);
 
-$last = 42.0;
-function gen_random(&$last, &$randoms, $max = 1.0, $ia = 3877.0, $ic = 29573.0, $im = 139968.0) {
-   foreach($randoms as &$r) {
-      $r = $max * ($last = ($last * $ia + $ic) % $im) / $im;
-   }
-}
+$last = 42;
 
 /* Weighted selection from alphabet */
 
@@ -31,59 +34,43 @@ function makeCumulative(&$genelist) {
 
 function makeRandomFasta(&$genelist, $n) {
    $width = 60;
-   $lines = (int) ($n / $width);
-   $pick = str_repeat('?', $width)."\n";
-   $randoms = array_fill(0, $width, 0.0);
+   $line = str_repeat('?', $width)."\n";
+   $letters = array_keys($genelist);
+   $probs = array_values($genelist);
    global $last;
 
-   // full lines
-   for ($i = 0; $i < $lines; ++$i) {
-      gen_random($last, $randoms);
-      $j = 0;
-      foreach ($randoms as $r) {
-         foreach($genelist as $k=>$v) {
-            if ($r < $v) {
-               break;
+   while ($n > 0) {
+      $length = $n < $width ? $n : $width;
+      for ($j = 0; $j < $length; ++$j) {
+         $last = ($last * 3877 + 29573) % 139968;
+         $r = 1.0 * $last / 139968;
+         $count = 0;
+         foreach($probs as $v) {
+            if ($v <= $r) {
+               ++$count;
             }
          }
-         $pick[$j++] = $k;
+         $line[$j] = $letters[$count];
       }
-      echo $pick;
-   }
-
-   // last, partial line
-   $w = $n % $width;
-   if ($w !== 0) {
-      $randoms = array_fill(0, $w, 0.0);
-      gen_random($last, $randoms);
-      $j = 0;
-      foreach ($randoms as $r) {
-         foreach($genelist as $k=>$v) {
-            if ($r < $v) {
-               break;
-            }
-         }
-         $pick[$j++] = $k;
+      if ($length === $width) {
+         echo $line;
+      } else {
+         echo substr($line, 0, $length), "\n";
       }
-      $pick[$w] = "\n";
-      echo substr($pick, 0, $w+1);
+      $n -= $length;
    }
-
 }
 
 
 function makeRepeatFasta($s, $n) {
-   $i = 0; $sLength = strlen($s); $lineLength = 60;
+   $sLength = strlen($s); $lineLength = 60;
+   $extended = $s . substr($s, 0, $lineLength);
+   $i = 0;
    while ($n > 0) {
       if ($n < $lineLength) $lineLength = $n;
-      if ($i + $lineLength < $sLength){
-         print(substr($s,$i,$lineLength)); print("\n");
-         $i += $lineLength;
-      } else {
-         print(substr($s,$i));
-         $i = $lineLength - ($sLength - $i);
-         print(substr($s,0,$i)); print("\n");
-      }
+      echo substr($extended, $i, $lineLength), "\n";
+      $i += $lineLength;
+      if ($i >= $sLength) $i -= $sLength;
       $n -= $lineLength;
    }
 }
