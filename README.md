@@ -59,6 +59,7 @@ C and C++ are the only languages that run without runtime checks.
 |---|---|---|
 | fannkuch-redux | Small integer arrays, permutations | 11 |
 | fasta | Generating and writing text | 25,000,000 |
+| k-nucleotide | Reading text, hash maps, memory | fasta's output at 25,000,000 (254 MB) on stdin |
 | mandelbrot | Floating point, bits, binary output | 4,000 |
 | nbody | Floating point, records | 20,000,000 |
 | spectral-norm | Floating point, loops over arrays | 4,000 |
@@ -78,6 +79,11 @@ python3 bench.py check                     # build everything and check its outp
 
 On a Mac, start the timed run by opening `bench.command` from Finder or with
 `open bench.command`, so it runs at normal priority on the performance cores.
+
+k-nucleotide reads fasta's output on stdin. bench.py writes it with the C
+fasta program into `inputs/` the first time it's needed (254 MB at the timed
+size; git ignores the folder), and feeds each program the file for the size
+it's checking or timing, from disk.
 
 Each program is timed in rounds, in a new random order each round, and the
 results give the median. They're written to `results/`, as JSON and as

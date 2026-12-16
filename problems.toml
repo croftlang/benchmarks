@@ -5,9 +5,18 @@
 # `size` is the size that's timed. At that size every program has to print
 # the same output as the C program.
 #
+# `input` names a problem whose output a program reads on stdin, as
+# k-nucleotide reads fasta's. bench.py writes it with that problem's C
+# program at the check size and the timed size, to inputs/<input>-<size>.txt
+# (which git ignores), and feeds the file of the same size to the program.
+# The size is still passed as the argument, and the programs ignore it.
+#
 # The sizes are picked so that the C program takes about a second or two.
 # fasta's is the Benchmarks Game's own; the others are smaller than its, so
 # that Python and PHP finish in a couple of minutes on one core.
+# k-nucleotide's is the Benchmarks Game's too, fasta's output at 25,000,000
+# (254 MB), since it's the size whose memory use shows each language's maps;
+# its check, fasta's output at 1,000, is the Benchmarks Game's check.
 
 [fannkuch-redux]
 file = "fannkuchredux"
@@ -16,6 +25,12 @@ size = 11
 
 [fasta]
 file = "fasta"
+check = 1000
+size = 25000000
+
+[k-nucleotide]
+file = "knucleotide"
+input = "fasta"
 check = 1000
 size = 25000000
 

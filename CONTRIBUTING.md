@@ -8,6 +8,17 @@ exactly `expected/<problem>/<check>.out` at the problem's `check` size, and
 the same output as the C program at its timed `size`. `python3 bench.py check`
 tests both.
 
+A program for a problem with an `input` in
+[problems.toml](problems.toml), such as k-nucleotide, reads that input on
+stdin: fasta's output at the same size, which bench.py writes into `inputs/`
+with the C fasta program when it's missing. It's given the size as its
+argument too, which it can ignore. To try one by hand:
+
+```sh
+python3 bench.py check --problem k-nucleotide --language c   # writes inputs/
+build/k-nucleotide/c/knucleotide < inputs/fasta-1000.txt
+```
+
 Follow the suite's rules (see [README.md](README.md#the-rules)):
 
 - Follow the problem's reference shape in
@@ -32,6 +43,16 @@ plainly and it's faster for most of them. Time a few languages both ways at
 the timed size, alternating the runs, and put the numbers in
 [programs/README.md](programs/README.md) with the change. Then change every
 language's program, not just the ones it helps.
+
+## Adding a problem that reads input
+
+Give it `input = "<problem>"` in problems.toml, naming the problem whose
+output it reads, which needs a C program. bench.py writes
+`inputs/<problem>-<size>.txt` for the check size and the timed size from
+that C program, feeds the file of the right size on stdin wherever it
+builds, checks or times a program, and measures time and peak memory the
+same way as for any other problem. Put the Benchmarks Game's expected output
+for its check input in `expected/<problem>/<check>.out`.
 
 ## Adding a language
 

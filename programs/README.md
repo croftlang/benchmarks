@@ -77,6 +77,69 @@ The C program's floats, with the chances multiplied by IM so that the random
 number needn't be divided, were a trick of its own, so it now uses doubles
 like the rest.
 
+### k-nucleotide
+
+**Reference: the C program (Jeremy Zerfas), on one thread.** The program
+reads fasta's output on stdin a line at a time, skips to sequence THREE and
+keeps its letters as codes from 0 to 3, worked out once as each line is read:
+`(letter >> 1) & 3`, which gives A 0, C 1, T 2 and G 3 for upper or lower
+case. Then, for each length in the order they're printed (1, 2, 3, 4, 6, 12
+and 18), it counts every run of that many letters in a new map from the
+language's standard library, or khash for C, which has none: the key is a
+64-bit integer, two bits a letter, moved on a letter at a time
+(`key = (key << 2 | code) & mask`), and each run adds one to its key's
+count. Runs of 1 and 2 letters are sorted by count, the most first, and then
+by key, and printed with their share of all the runs (as a double, to three
+places); the five given runs print their counts.
+
+Its shape is the one the fast programs share (C, C++ #2, Rust #7, Go #7, Java
+#1), without their threads. The C program is the reference because it's the
+fastest that needs nothing but a map: C++ #2 needs GNU's `__gnu_pbds`, which
+clang's libc++ doesn't have, and the Rust programs need crates (hashbrown,
+FxHash, thread pools).
+
+What each map is, and how it adds one, is left to the language, since the
+problem is a test of its standard map:
+
+- **The map's own hash.** Where a map has a hash of its own, the program
+  uses it. Go, JavaScript, Python, PHP, Croft and Java (for a `Long` key)
+  can't choose one, so the C program uses khash's own hash for 64-bit keys
+  rather than its simpler `key ^ key >> 7` (4.4 to 4.6 s with that, 4.9 to
+  5.2 s without), and Rust uses `HashMap`'s default SipHash. Ada's
+  `Hashed_Maps` has none, so its hash is the key itself, as C++'s
+  `std::hash` and Python's are.
+- **One update for each run, where the map has one**: khash's `kh_put`, C++'s
+  `operator[]`, Rust's `entry`, Go's `counts[key]++`, PHP's reference to the
+  element, Ada's `Insert` giving a cursor, and Croft's `set` of a `get`, which
+  croft 0.11 does with one lookup. Java's and Scala's `HashMap` can't change
+  a boxed `Integer` where it is, so the count is a small mutable object kept
+  in the map, as Java #4 does with its `Value` and Node.js #3 with its
+  `RefNum`; JavaScript keeps Node.js #3's `RefNum`. Python's `defaultdict`
+  adds with `counts[key] += 1`, a get and a set.
+- **Growing, not presized.** Every map starts empty and grows as it fills,
+  as the Benchmarks Game asks, except Croft's, whose room is fixed by its
+  `Length` (see [Croft](#croft) below). The sequence grows too, doubling
+  from 1 MB in C, Java, Scala, Ada and JavaScript, by the language's own growth in C++
+  (`std::vector`), Rust (`Vec`) and Python (`bytearray`), in PHP's output
+  buffer, and in Go from room for as many lines as it read before THREE.
+  Peak memory (RSS) counts only the pages a program has touched, so an array
+  copied as it doubles, or copied once more at the end (Java's, Python's and
+  PHP's coded copy), shows in it, and room reserved but never written doesn't.
+
+The choices measured, CPU seconds, on a busy Apple M1:
+
+| Choice | Times |
+|---|---|
+| Integer keys against the run's letters as the key: Python, fasta 2,500,000 | 7.6 s against 11.0 s |
+| Coding letters once as they're read against in each count: C | 4.88 s against 4.89 s |
+| Java: a `Count` object in the map against `merge(key, 1, Integer::sum)` | 6.9 s against 15.6 s |
+| Python, fasta 2,500,000: `defaultdict` `+= 1`, `get` and set, a list as the count | 7.7 s, 7.6 s, 10.8 s |
+
+Two languages pay for their defaults, and ship them: Rust's SipHash took
+7.0 s where an Fx-style hasher of its own took 1.8 s, and Ada's container
+checks took 3.9 s at fasta 2,500,000 where `-gnatp` took 0.73 s. Neither
+of those faster versions is what the suite times.
+
 ### mandelbrot
 
 **Reference: the Rust #1 program (Matt Watson, TeXitoi), eight points at a
@@ -173,6 +236,16 @@ structures and output.
 | fasta | JavaScript | Benchmarks Game Node.js #8 | Rewritten to the reference: counting, the repeat a line at a time from the extended ALU, and lines into a 64 KB buffer; was taking chances away until below 0, lines built as strings a letter at a time, and a `process.stdout.write` for each line. |
 | fasta | Python | Benchmarks Game Python 3 #3 | Counts, where it used `bisect`; an `int` seed, where it was a float; the repeat a line at a time from the extended ALU, where it sliced three copies of ALU. |
 | fasta | PHP | Benchmarks Game PHP #3 | Works out each random number as its letter is picked, and counts, where it worked out a line's numbers into an array first and stopped at the first chance above; the repeat a line at a time from the extended ALU, where it copied in one or two parts. |
+| k-nucleotide | C | Benchmarks Game C gcc #1 | One thread, without the OpenMP sections, counting in the order the results are printed; khash's own hash for 64-bit keys, where it had its own; letters coded as `(letter >> 1) & 3`, where a table of the lowest three bits gave A 0, C 1, G 2 and T 3; shares in doubles, where they were floats. `khash.h` (klib, MIT licence, in its header) comes with it, included as `"khash.h"`. |
+| k-nucleotide | C++ | Benchmarks Game C++ g++ #2 | One thread, one key moved on through the whole sequence, where four threads each counted every fourth run into a table of their own; `std::unordered_map`, where it was `__gnu_pbds::cc_hash_table`; every key a `uint64_t`, where it was a `uint32_t` up to 16 letters; the shares sorted in a vector by count and then key, where a `std::map` keyed by count kept only one run of each count. |
+| k-nucleotide | Rust | Benchmarks Game Rust #7 | One thread, where a tokio thread pool counted each length; the standard `HashMap` with its default hasher, where it was hashbrown's; every key a `u64`, where it took `u8` to `u64` by length; sorted with the standard library, ties by key from the smallest, where itertools sorted ties from the largest; shares as `f64` of the number of runs, where they were `f32` of the total; stops at the next sequence; output through a `BufWriter`. |
+| k-nucleotide | Go | Benchmarks Game Go #7 | One goroutine counting every run into one map, where a goroutine for each CPU counted every NumCPU-th run into its own map and the maps were added together; `map[uint64]uint32` added to with `counts[key]++`, where keys were `uint32` up to 16 letters and counts were pointers; ties sorted by key, shares in `float64`, where they were `float32`; stops at the next sequence; output through a `bufio.Writer`. |
+| k-nucleotide | Java | Benchmarks Game Java #1 | One thread, where an executor ran a task for each length and starting place; `java.util.HashMap` of `Long` to a `Count` object, where it was fastutil's `Long2IntOpenHashMap`; one key moved on a letter at a time, where each run's key was worked out from its letters; letters coded as `(letter >> 1) & 3`, where a table gave A 0, C 1, G 2 and T 3; ties sorted by key, shares in doubles, where they were floats. |
+| k-nucleotide | Scala | Our translation of our Java program | |
+| k-nucleotide | Ada | Benchmarks Game Ada 2012 GNAT #2 | Rewritten to the reference, keeping its authors: one thread, where a task for each length counted and a protected object put their output in order; `Ada.Text_IO.Get_Line`, coding each letter into an array that doubles as it fills, where its own `Line_IO` read the letters into an `Unbounded_String`; a 64-bit modular key in an `Ada.Containers.Hashed_Maps` map, where each run's letters were the key in a `GNAT.HTable` of a fixed size, with its own hash. |
+| k-nucleotide | JavaScript | Benchmarks Game Node.js #3 | One thread, where four worker threads shared the lengths and coded the letters; each line coded as `(letter >> 1) & 3` into a `Uint8Array` that doubles as it fills, where workers coded 128 KB blocks; every run counted, moving the key on before counting it, where the last `length` runs of each length weren't counted; ties sorted by key; output written once. Its key arithmetic (`bitwiseTrimLeft`, since a run of 18 needs 36 bits) and `RefNum` counts are unchanged. |
+| k-nucleotide | Python | Benchmarks Game Python 3 #3 | One process, where a `Pool` counted parts of the sequence; each length counted in turn into its own `defaultdict`, where one pass counted every length together and runs of 1 and 2 letters were counted with `translate` and `count`; codes A 0, C 1, T 2, G 3, where they were G 0, T 1, C 2, A 3; ties sorted by key. |
+| k-nucleotide | PHP | Benchmarks Game PHP #4 | One process, doing the jobs in turn, where it forked a process for each and gathered their output through a message queue; letters coded with `strtr` and each run keyed by an integer moved on a letter at a time, where the key was the run's letters cut out with `substr`; sorted by count and then key; output buffered for the whole run. Needs `memory_limit=-1` (see languages.toml). |
 | mandelbrot | C | Benchmarks Game C gcc #8 | Rewritten to eight points at a time; was one point at a time. |
 | mandelbrot | C++ | Benchmarks Game C++ g++ #5 | Every point takes every step, where it skipped the points that had escaped. |
 | mandelbrot | Rust | Benchmarks Game Rust #1 | One row after another, with each point's c worked out where it's used, through a `BufWriter`; was 20 blocks of rows (on 20 threads in the original) from x and y values worked out beforehand. |
@@ -215,6 +288,7 @@ builds them, with every runtime check on.
 |---|---|
 | fannkuch-redux | Rewritten to the reference; was its own rotations, reversing until 0 was at the top. |
 | fasta | The chances and the random number are unscaled, `last / IM`, where the chances were multiplied by IM. It already counted, as the reference does. |
+| k-nucleotide | Written for the suite; see below. |
 | mandelbrot | Rewritten to eight points at a time; was one point at a time. |
 | nbody | None: it already worked through the pairs. |
 | spectral-norm | Divides, where it multiplied by `1.0 / denominator`. |
@@ -223,4 +297,34 @@ Each `croft.toml` sets `optimise = "speed"` on its `desktop` target, so
 croft builds the C at `-O3`, the level the C, C++ and Ada programs build at.
 
 They need `croft` 0.10.0 or newer, for `optimise`, `sqrt`, `to_float`, format
-codes, exponent literals, `List.set` and `Console.write_bytes`.
+codes, exponent literals, `List.set` and `Console.write_bytes`, and 0.11.0 for
+k-nucleotide: a desktop `max_length` past 65,535, values over 64 KiB kept in
+static storage, `read_line` through `fgets` and one lookup for each map
+update.
+
+Croft's k-nucleotide follows the reference with three differences, each
+something croft 0.11 can't yet write the reference's way:
+
+- **Two `Int`s for a key.** Croft's `Int` is 32 bits and it has no 64-bit
+  integer, so a run is a record, `Run { high: Int, low: Int }`, with the last
+  9 letters in `low` and any before them in `high`, where every other
+  language keys a run by one 64-bit integer. The others aren't made to use two
+  halves, which would slow them for nothing.
+- **Letters coded as it counts.** The sequence is kept as letters in a
+  `String` and each count works out `(letter >> 1) & 3` again, where the
+  others code each letter once as it's read. Adding codes to a `Bytes` of
+  125,000,000 a byte at a time copies it in croft 0.11, and coding a line
+  into a small `Bytes` first took 5.8 s against 3.8 s for the `String`. In C,
+  coding in each count cost nothing (4.89 s against 4.88 s).
+- **Fixed room.** Its maps have room for 262,144 runs and its sequence for
+  125,000,000 letters (a `Length` on each), where the others grow. The
+  sequence's room is in static storage and only the letters read are
+  touched. Each map keeps room for 262,144 keys and counts and a hash index
+  of 2^19 slots, about 5 MB, and its index is written at random, so all of
+  the index counts in its peak memory. fasta's random numbers
+  repeat every 139,968 letters, so there are 138,127 different runs of 12
+  letters and 139,882 of 18 at the timed size, and 2^18 leaves the hash index
+  under half full.
+
+Its ties are sorted by key with two stable `sort_by`s, by key and then by
+count. It hashes a `Run` with croft's own hash for records.
