@@ -7,6 +7,9 @@
     python3 bench.py run --problem nbody --language c,rust
 
 Results go to results/<date>-<machine>.json and results/<date>-<machine>.md.
+A problem that reads its input on stdin, such as k-nucleotide, gets it from
+inputs/, which bench.py fills from another problem's C program when a file
+is missing (see problems.toml).
 Machine-specific setup, such as extra folders for PATH, goes in local.toml
 (see local.example.toml), which git ignores.
 """
@@ -32,6 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "build"
+INPUTS = ROOT / "inputs"
 RESULTS = ROOT / "results"
 BASELINE = "c"
 
@@ -76,6 +80,26 @@ class Program:
     def exists(self):
         return self.source.exists()
 
+    def input_file(self, size):
+        """The file fed to the program on stdin at a size, or None.
+
+        A problem with `input = "fasta"` in problems.toml reads fasta's output
+        at the same size, kept in inputs/ (see make_inputs).
+        """
+        generator = self.settings.get("input")
+        if generator is None:
+            return None
+
+        return INPUTS / f"{generator}-{size}.txt"
+
+    def stdin(self, size):
+        """An open file to give the program as stdin at a size."""
+        path = self.input_file(size)
+        if path is None:
+            return open(os.devnull, "rb")
+
+        return open(path, "rb")
+
     def fill(self, template, size=""):
         return template.format(
             src=shlex.quote(str(self.source)),
@@ -93,9 +117,11 @@ class Program:
             return
 
         command = self.fill(template)
-        done = subprocess.run(
-            command, shell=True, cwd=self.build_folder, capture_output=True, text=True
-        )
+        with self.stdin(self.settings["check"]) as stdin:
+            done = subprocess.run(
+                command, shell=True, cwd=self.build_folder, stdin=stdin,
+                capture_output=True, text=True,
+            )
         if done.returncode != 0:
             raise BuildFailed(f"{self.label}: `{command}` failed\n{done.stdout}{done.stderr}")
 
@@ -103,9 +129,11 @@ class Program:
         return self.fill(self.toolchain["run"], size)
 
     def output(self, size):
-        done = subprocess.run(
-            self.command(size), shell=True, cwd=self.build_folder, capture_output=True
-        )
+        with self.stdin(size) as stdin:
+            done = subprocess.run(
+                self.command(size), shell=True, cwd=self.build_folder, stdin=stdin,
+                capture_output=True,
+            )
         if done.returncode != 0:
             raise RunFailed(f"{self.label} {size}: exit code {done.returncode}\n{done.stderr.decode()}")
 
@@ -118,10 +146,10 @@ class Program:
         macOS and runs out of memory holding fasta's output.
         """
         saved = self.build_folder / "output"
-        with open(saved, "wb") as file:
+        with open(saved, "wb") as file, self.stdin(size) as stdin:
             done = subprocess.run(
                 self.command(size), shell=True, cwd=self.build_folder,
-                stdout=file, stderr=subprocess.PIPE,
+                stdin=stdin, stdout=file, stderr=subprocess.PIPE,
             )
 
         if done.returncode != 0:
@@ -155,9 +183,9 @@ class Program:
     def time(self, size):
         """One timed run: wall seconds, CPU seconds and peak memory in bytes."""
         arguments = ["/bin/sh", "-c", "exec " + self.command(size)]
-        with open(os.devnull, "wb") as nowhere:
+        with open(os.devnull, "wb") as nowhere, self.stdin(size) as stdin:
             started = time.perf_counter()
-            process = subprocess.Popen(arguments, cwd=self.build_folder, stdout=nowhere)
+            process = subprocess.Popen(arguments, cwd=self.build_folder, stdin=stdin, stdout=nowhere)
             _, status, usage = os.wait4(process.pid, 0)
             elapsed = time.perf_counter() - started
 
@@ -197,6 +225,41 @@ def programs(problems, languages, wanted_problems, wanted_languages):
                 found.append(program)
 
     return found
+
+
+def make_inputs(selected, problems, languages):
+    """Writes any missing input files, from the C program of the problem named.
+
+    k-nucleotide reads fasta's output, so its inputs are fasta-<size>.txt,
+    written by the C fasta program at the check size and the timed size. They
+    can be hundreds of megabytes, so git ignores inputs/.
+    """
+    needed = set()
+    for program in selected:
+        settings = problems[program.problem]
+        if "input" in settings:
+            for size in (settings["check"], settings["size"]):
+                needed.add((settings["input"], size, program.input_file(size)))
+
+    for generator, size, path in sorted(needed, key=lambda item: (item[0], item[1])):
+        if path.exists():
+            continue
+
+        maker = Program(generator, problems[generator], BASELINE, languages[BASELINE])
+        print(f"make  {path.relative_to(ROOT)} with {maker.label}")
+        maker.build()
+        INPUTS.mkdir(exist_ok=True)
+        partial = path.with_suffix(".tmp")
+        with open(partial, "wb") as file, open(os.devnull, "rb") as nothing:
+            done = subprocess.run(
+                maker.command(size), shell=True, cwd=maker.build_folder,
+                stdin=nothing, stdout=file, stderr=subprocess.PIPE,
+            )
+        if done.returncode != 0:
+            partial.unlink()
+            raise RunFailed(f"{maker.label} {size}: exit code {done.returncode}\n{done.stderr.decode()}")
+
+        partial.rename(path)
 
 
 def check(selected, problems):
@@ -365,6 +428,7 @@ def main():
         wanted_languages.add(BASELINE)
 
     selected = programs(problems, languages, wanted_problems, wanted_languages)
+    make_inputs(selected, problems, languages)
     passed = check(selected, problems)
     print(f"\n{len(passed)} of {len(selected)} programs passed")
     if options.action == "check" or not passed:

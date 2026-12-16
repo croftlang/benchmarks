@@ -1,4 +1,5 @@
 build/
+inputs/
 results/*.json.tmp
 local.toml
 .DS_Store

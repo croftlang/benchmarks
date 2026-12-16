@@ -12,8 +12,12 @@
 # runtime checks left on: no `-gnatp` for Ada, no unchecked Rust. Go always
 # optimises and has no `-O` switch. The flags otherwise follow the Benchmarks
 # Game's own make and command lines, with its `-march=ivybridge` swapped for
-# `-march=native`. Croft builds as `croft run` builds it, at -O2, until
-# croft.toml's `optimise = "speed"` is released. See README.md.
+# `-march=native`. Croft builds as `croft run` builds it, at -O3 with each
+# program's croft.toml setting `optimise = "speed"`. PHP runs with no memory
+# limit, as every other language does. See README.md.
+#
+# A problem with an `input` in problems.toml gets that input file on stdin
+# when it's built (for Croft, whose build runs the program) and run.
 
 [c]
 name = "C"
@@ -80,11 +84,12 @@ run = "python3 -OO {src} {n}"
 name = "PHP"
 file = "{file}.php"
 version = "php --version"
-run = "php -n -d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M {src} {n}"
+run = "php -n -d memory_limit=-1 -d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M {src} {n}"
 
 
 # Croft builds a program only as part of `croft run`, so the build runs it
-# once at the check size, with its output thrown away. The folder is copied
+# once at the check size, with its output thrown away (and the check size's
+# input on stdin, for a problem that reads one). The folder is copied
 # first because croft writes its C into target/ beside the source.
 [croft]
 name = "Croft"
