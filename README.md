@@ -96,4 +96,6 @@ The suite is dual-licensed under Apache 2.0 and MIT, like Croft (see
 [COPYRIGHT](COPYRIGHT)). Programs from the Benchmarks Game keep its Revised
 BSD licence ([LICENSE-BENCHMARKS-GAME](LICENSE-BENCHMARKS-GAME)), and the one
 from Programming Language Benchmarks keeps its MIT licence
-([LICENSE-PROGRAMMING-LANGUAGE-BENCHMARKS](LICENSE-PROGRAMMING-LANGUAGE-BENCHMARKS)).
+([LICENSE-PROGRAMMING-LANGUAGE-BENCHMARKS](LICENSE-PROGRAMMING-LANGUAGE-BENCHMARKS)). The C
+k-nucleotide program's `khash.h`, from Attractive Chaos's klib, keeps the MIT
+licence in its header.
