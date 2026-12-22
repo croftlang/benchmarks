@@ -1,8 +1,11 @@
 [package]
 name = "knucleotide"
 
-# As `croft run` builds it, with every runtime check on. Lines of fasta's
-# output are 60 letters, so a line read from the console needs room for 64.
+# As `croft run` builds it, with every runtime check on, at -O3.
 [target.desktop]
-strings_length = 64
 optimise = "speed"
+
+# Lines of fasta's output are 60 letters, so a line read from the console
+# needs room for 64.
+[target.desktop.constants]
+"std.console.TEXT_LENGTH" = 64

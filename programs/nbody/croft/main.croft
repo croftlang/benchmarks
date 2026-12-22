@@ -1,0 +1,143 @@
+// The Computer Language Benchmarks Game's nbody, in Croft: the orbits of
+// the Jovian planets, worked out step by step with a simple symplectic
+// integrator, as in the C and Rust programs beside it. It prints the
+// system's energy before and after the steps, to nine places.
+import { to_int } from std.text
+import { sqrt } from std.numbers
+import { print, arguments } from std.console
+
+const PI: Float = 3.141592653589793
+const SOLAR_MASS: Float = 4.0 * PI * PI
+const DAYS_PER_YEAR: Float = 365.24
+
+struct Body {
+  x: Float
+  y: Float
+  z: Float
+  vx: Float
+  vy: Float
+  vz: Float
+  mass: Float
+}
+
+const NOTHING: Body = Body { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mass: 0 }
+
+// The Sun, Jupiter, Saturn, Uranus and Neptune, with velocities in AU a
+// year and masses in solar masses.
+const STARTING_BODIES: List<Body> & Length(5) = [
+  Body { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mass: SOLAR_MASS },
+  Body {
+    x: 4.84143144246472090e+00,
+    y: -1.16032004402742839e+00,
+    z: -1.03622044471123109e-01,
+    vx: 1.66007664274403694e-03 * DAYS_PER_YEAR,
+    vy: 7.69901118419740425e-03 * DAYS_PER_YEAR,
+    vz: -6.90460016972063023e-05 * DAYS_PER_YEAR,
+    mass: 9.54791938424326609e-04 * SOLAR_MASS,
+  },
+  Body {
+    x: 8.34336671824457987e+00,
+    y: 4.12479856412430479e+00,
+    z: -4.03523417114321381e-01,
+    vx: -2.76742510726862411e-03 * DAYS_PER_YEAR,
+    vy: 4.99852801234917238e-03 * DAYS_PER_YEAR,
+    vz: 2.30417297573763929e-05 * DAYS_PER_YEAR,
+    mass: 2.85885980666130812e-04 * SOLAR_MASS,
+  },
+  Body {
+    x: 1.28943695621391310e+01,
+    y: -1.51111514016986312e+01,
+    z: -2.23307578892655734e-01,
+    vx: 2.96460137564761618e-03 * DAYS_PER_YEAR,
+    vy: 2.37847173959480950e-03 * DAYS_PER_YEAR,
+    vz: -2.96589568540237556e-05 * DAYS_PER_YEAR,
+    mass: 4.36624404335156298e-05 * SOLAR_MASS,
+  },
+  Body {
+    x: 1.53796971148509165e+01,
+    y: -2.59193146099879641e+01,
+    z: 1.79258772950371181e-01,
+    vx: 2.68067772490389322e-03 * DAYS_PER_YEAR,
+    vy: 1.62824170038242295e-03 * DAYS_PER_YEAR,
+    vz: -9.51592254519715870e-05 * DAYS_PER_YEAR,
+    mass: 5.15138902046611451e-05 * SOLAR_MASS,
+  },
+]
+
+// The Sun moving against the planets' momentum, so the system's centre of
+// mass stays still.
+fn offset_momentum(bodies: List<Body> & Length(5)): List<Body> & Length(5) {
+  let px = bodies.fold(0.0, (total, b) -> total + b.vx * b.mass)
+  let py = bodies.fold(0.0, (total, b) -> total + b.vy * b.mass)
+  let pz = bodies.fold(0.0, (total, b) -> total + b.vz * b.mass)
+  let sun = bodies.first().unwrap_or(NOTHING)
+  bodies.set(0, { ..sun, vx: -px / SOLAR_MASS, vy: -py / SOLAR_MASS, vz: -pz / SOLAR_MASS })
+}
+
+// The system's kinetic energy less the potential energy of each pair.
+fn energy(bodies: List<Body> & Length(5)): Float {
+  let mut e = 0.0
+
+  loop (let i: Int & Range(0, 4)) {
+    let b = bodies.get(i).unwrap_or(NOTHING)
+    e = e + 0.5 * b.mass * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz)
+
+    loop (let j: Int & Range(i + 1, 4)) {
+      let other = bodies.get(j).unwrap_or(NOTHING)
+      let dx = b.x - other.x
+      let dy = b.y - other.y
+      let dz = b.z - other.z
+      e = e - b.mass * other.mass / sqrt(dx * dx + dy * dy + dz * dz)
+    }
+  }
+
+  e
+}
+
+// Moves every body on by `steps` steps of 0.01 years.
+fn advance(start: List<Body> & Length(5), steps: Int): List<Body> & Length(5) {
+  let dt = 0.01
+  let mut bodies: List<Body> & Length(5) = start
+
+  loop (let step: Int & Range(1, steps)) {
+    loop (let i: Int & Range(0, 4)) {
+      loop (let j: Int & Range(i + 1, 4)) {
+        let a = bodies.get(i).unwrap_or(NOTHING)
+        let b = bodies.get(j).unwrap_or(NOTHING)
+        let dx = a.x - b.x
+        let dy = a.y - b.y
+        let dz = a.z - b.z
+        let squared = dx * dx + dy * dy + dz * dz
+        let magnitude = dt / (squared * sqrt(squared))
+
+        bodies = bodies.set(i, {
+          ..a,
+          vx: a.vx - dx * b.mass * magnitude,
+          vy: a.vy - dy * b.mass * magnitude,
+          vz: a.vz - dz * b.mass * magnitude,
+        })
+
+        bodies = bodies.set(j, {
+          ..b,
+          vx: b.vx + dx * a.mass * magnitude,
+          vy: b.vy + dy * a.mass * magnitude,
+          vz: b.vz + dz * a.mass * magnitude,
+        })
+      }
+    }
+
+    loop (let i: Int & Range(0, 4)) {
+      let b = bodies.get(i).unwrap_or(NOTHING)
+      bodies = bodies.set(i, { ..b, x: b.x + dt * b.vx, y: b.y + dt * b.vy, z: b.z + dt * b.vz })
+    }
+  }
+
+  bodies
+}
+
+fn main() {
+  let steps = arguments().get(0).unwrap_or("1000").to_int().unwrap_or(1000)
+  let bodies = offset_momentum(STARTING_BODIES)
+  print("{energy(bodies):.9}")
+  print("{energy(advance(bodies, steps)):.9}")
+}

@@ -1,0 +1,73 @@
+// The Computer Language Benchmarks Game's mandelbrot, in Croft: draws the
+// Mandelbrot set from -1.5-i to 0.5+i on an n by n bitmap, writing it as a
+// portable bitmap (PBM P4) file, eight points to a byte. As in the Rust #1
+// program, the eight points of a byte start at z = c and take each step
+// together, and the byte stops after 50 steps or once all eight have
+// escaped. n has to be a multiple of 8.
+import { to_int } from std.text
+import { write, arguments, write_bytes } from std.console
+
+// The widest bitmap the program takes, which sizes a row's bytes.
+const MOST: Int = 16000
+const ITERATIONS: Int = 50
+
+fn across(x: Int, size: Float): Float {
+  2.0 * x.to_float() / size - 1.5
+}
+
+// A byte for eight points in a row, a bit for each point that stays near 0
+// for every iteration, the first point in the top bit.
+fn eight(cr: List<Float> & Length(8, 8), ci: Float): Int {
+  let mut zr: List<Float> & Length(8, 8) = cr
+  let mut zi: List<Float> & Length(8, 8) = [ci, ci, ci, ci, ci, ci, ci, ci]
+  let mut escaped = 0
+
+  loop (let k: Int & Range(1, ITERATIONS)) {
+    loop (let i: Int & Range(0, 7)) {
+      let r = zr.get(i).unwrap_or(0.0)
+      let m = zi.get(i).unwrap_or(0.0)
+
+      if r * r + m * m > 4.0 {
+        escaped = escaped | 128 >> i
+      }
+
+      zr = zr.set(i, r * r - m * m + cr.get(i).unwrap_or(0.0))
+      zi = zi.set(i, 2.0 * r * m + ci)
+    }
+
+    if escaped == 255 {
+      break
+    }
+  }
+
+  ~escaped & 255
+}
+
+@io
+fn draw(n: Int & Range(8, MOST)) {
+  write("P4\n{n} {n}\n")
+  let size = n.to_float()
+
+  loop (let y: Int & Range(0, n - 1)) {
+    let ci = 2.0 * y.to_float() / size - 1.0
+    let mut row: Bytes & Length(0, MOST / 8) = []
+
+    loop (let b: Int & Range(0, n / 8 - 1)) {
+      let x = b * 8
+
+      let cr: List<Float> & Length(8, 8) = [
+        across(x, size), across(x + 1, size), across(x + 2, size), across(x + 3, size),
+        across(x + 4, size), across(x + 5, size), across(x + 6, size), across(x + 7, size),
+      ]
+
+      row = row.add(eight(cr, ci))
+    }
+
+    write_bytes(row)
+  }
+}
+
+@io
+fn main() {
+  draw(arguments().get(0).unwrap_or("200").to_int().unwrap_or(200))
+}

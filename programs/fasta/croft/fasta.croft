@@ -1,6 +1,0 @@
-domain Fasta {
-  contexts { Sequences }
-  import { Writer } from Sequences
-  import { to_int } from Std.Text
-  calls { Console, Arguments }
-} = Writer.write_all(Arguments.all().get(0).unwrap_or("1000").to_int().unwrap_or(1000))
