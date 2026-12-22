@@ -1,0 +1,104 @@
+// The Computer Language Benchmarks Game's fasta, in Croft: writes three DNA
+// sequences in FASTA format, 60 letters a line. The first repeats a set
+// piece of text, and the other two pick letters at random by weight, from a
+// linear congruential generator, as in the C and Rust programs beside it.
+import { min } from std.numbers
+import { slice, to_int } from std.text
+import { print, arguments } from std.console
+
+const LINE: Int = 60
+const IM: Int = 139968
+const IA: Int = 3877
+const IC: Int = 29573
+
+const ALU: String & Length(0, 287) = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGGGAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGACCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAATACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCAGCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGGAGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCCAGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA"
+
+// A letter and the chance of it, added to the chances of the letters
+// before it.
+struct Weighted {
+  letter: String & Length(1, 1)
+  below: Float
+}
+
+// Each letter with the sum of its chance and those before it.
+fn cumulative(letters: List<String & Length(1, 1)> & Length(0, 15), chances: List<Float> & Length(0, 15)): List<Weighted> & Length(0, 15) {
+  letters.map(l -> Weighted {
+    letter: l,
+    below: chances.take(letters.index_of(l).unwrap_or(0) + 1).fold(0.0, (total, c) -> total + c),
+  })
+}
+
+fn iub(): List<Weighted> & Length(0, 15) {
+  cumulative(
+    ["a", "c", "g", "t", "B", "D", "H", "K", "M", "N", "R", "S", "V", "W", "Y"],
+    [0.27, 0.12, 0.12, 0.27, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02],
+  )
+}
+
+fn homo_sapiens(): List<Weighted> & Length(0, 15) {
+  cumulative(
+    ["a", "c", "g", "t"],
+    [0.3029549426680, 0.1979883004921, 0.1975473066391, 0.3015094502008],
+  )
+}
+
+// `count` letters of ALU over and over, a line at a time.
+@io
+fn repeat(count: Int) {
+  let twice = ALU + ALU
+  let mut place = 0
+  let mut left = count
+
+  loop {
+    if left <= 0 {
+      break
+    }
+
+    let length = min(left, LINE)
+    print(twice.slice(place, place + length))
+    place = (place + length) % ALU.length()
+    left = left - length
+  }
+}
+
+// `count` letters picked by weight, a line at a time. Gives back the
+// generator's last number, for the next sequence to carry on from.
+@io
+fn random(count: Int, letters: List<Weighted> & Length(0, 15), seed: Int & Range(0, IM - 1)): Int & Range(0, IM - 1) {
+  let mut last: Int & Range(0, IM - 1) = seed
+  let mut left = count
+
+  loop {
+    if left <= 0 {
+      break
+    }
+
+    let length = min(left, LINE)
+    let mut line: String & Length(0, LINE) = ""
+
+    loop (let i: Int & Range(1, length)) {
+      last = (last * IA + IC) % IM
+      let r = last.to_float() / IM.to_float()
+      // Count the letters whose chances are all below r, as the C
+      // program does, rather than stop at the first one above it.
+      let below = letters.count(w -> w.below <= r)
+      let picked = letters.get(below).map(w -> w.letter)
+      line = line + picked.unwrap_or(letters.last().map(w -> w.letter).unwrap_or("a"))
+    }
+
+    print(line)
+    left = left - length
+  }
+
+  last
+}
+
+fn main() {
+  let n = arguments().get(0).unwrap_or("1000").to_int().unwrap_or(1000)
+  print(">ONE Homo sapiens alu")
+  repeat(n * 2)
+  print(">TWO IUB ambiguity codes")
+  let last = random(n * 3, iub(), 42)
+  print(">THREE Homo sapiens frequency")
+  let ignored = random(n * 5, homo_sapiens(), last)
+}

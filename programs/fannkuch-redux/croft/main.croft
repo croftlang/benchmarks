@@ -1,0 +1,127 @@
+// The Computer Language Benchmarks Game's fannkuch-redux, in Croft: for
+// every permutation of 0 to n - 1, count the flips of the front of the
+// stack until 0 comes to the top, and keep the most flips and a checksum.
+// As in the Java #3 program, the permutations come one after another, in
+// the order the benchmark asks for, and a permutation is copied only when
+// it takes more than one flip, whose count stops one flip early, when the
+// next flip would bring 0 to the top.
+import { max } from std.numbers
+import { to_int } from std.text
+import { print, arguments } from std.console
+
+// The longest stack the program takes, which sizes its lists.
+const MOST: Int = 12
+
+struct Tally {
+  checksum: Int
+  most_flips: Int
+}
+
+// The flips to bring 0 to the front of `p`, where 0 isn't at the front
+// already. Each flip reverses the front `first + 1` items, where `first`
+// is the item at the front: the items between the ends are swapped in
+// the copy, and `first` goes to its place.
+fn flips(p: List<Int> & Length(0, MOST)): Int {
+  let mut first = p.get(0).unwrap_or(0)
+  let mut flips = 1
+
+  if p.get(first).unwrap_or(0) != 0 {
+    let mut stack: List<Int> & Length(0, MOST) = p
+
+    loop {
+      flips = flips + 1
+      let mut low = 1
+      let mut high = first - 1
+
+      loop {
+        if low >= high {
+          break
+        }
+
+        let swapped = stack.get(low).unwrap_or(0)
+        stack = stack.set(low, stack.get(high).unwrap_or(0))
+        stack = stack.set(high, swapped)
+        low = low + 1
+        high = high - 1
+      }
+
+      let next = stack.get(first).unwrap_or(0)
+      stack = stack.set(first, first)
+      first = next
+
+      if stack.get(first).unwrap_or(0) == 0 {
+        break
+      }
+    }
+  }
+
+  flips
+}
+
+// The checksum and the most flips over every permutation of n items.
+fn count(n: Int & Range(3, MOST)): Tally {
+  let mut p: List<Int> & Length(0, MOST) = []
+  let mut counts: List<Int> & Length(0, MOST) = []
+  let mut total = 1
+
+  loop (let i: Int & Range(0, n - 1)) {
+    p = p.add(i)
+    counts = counts.add(0)
+    total = total * (i + 1)
+  }
+
+  let mut checksum = 0
+  let mut most_flips = 0
+  let mut index = 0
+
+  loop {
+    if p.get(0).unwrap_or(0) != 0 {
+      let flipped = flips(p)
+      most_flips = max(most_flips, flipped)
+      // Flips count up for even permutations and down for odd ones.
+      checksum = checksum + (1 - 2 * (index % 2)) * flipped
+    }
+
+    index = index + 1
+
+    if index == total {
+      break
+    }
+
+    // The next permutation: swap the front two, then, while the count
+    // for i passes i, rotate the front i + 1 items one more place.
+    let mut first = p.get(1).unwrap_or(0)
+    p = p.set(1, p.get(0).unwrap_or(0))
+    p = p.set(0, first)
+    let mut i = 1
+    counts = counts.set(1, counts.get(1).unwrap_or(0) + 1)
+
+    loop {
+      if counts.get(i).unwrap_or(0) <= i {
+        break
+      }
+
+      counts = counts.set(i, 0)
+      i = i + 1
+      let next = p.get(1).unwrap_or(0)
+      p = p.set(0, next)
+
+      loop (let j: Int & Range(1, i - 1)) {
+        p = p.set(j, p.get(j + 1).unwrap_or(0))
+      }
+
+      p = p.set(i, first)
+      first = next
+      counts = counts.set(i, counts.get(i).unwrap_or(0) + 1)
+    }
+  }
+
+  Tally { checksum, most_flips }
+}
+
+fn main() {
+  let n = arguments().get(0).unwrap_or("7").to_int().unwrap_or(7)
+  let tally = count(n)
+  print("{tally.checksum}")
+  print("Pfannkuchen({n}) = {tally.most_flips}")
+}

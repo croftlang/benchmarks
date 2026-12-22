@@ -1,4 +1,0 @@
-domain KNucleotide {
-  contexts { Runs }
-  import { Counter } from Runs
-} = Counter.report()

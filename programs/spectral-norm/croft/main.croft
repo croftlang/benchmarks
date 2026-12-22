@@ -1,0 +1,83 @@
+// The Computer Language Benchmarks Game's spectral-norm, in Croft: the
+// spectral norm of an infinite matrix A, worked out with the power method
+// on its first n rows and columns, as in the C and Rust programs beside
+// it. Each term divides by A's denominator, as the Go #1 program does.
+import { to_int } from std.text
+import { sqrt } from std.numbers
+import { print, arguments } from std.console
+
+// The longest side the program takes, which sizes its lists.
+const MOST: Int = 5500
+
+// The denominator of A's entry at row i and column j, counting from 0:
+// the entry is 1 over it.
+fn denominator(i: Int & Range(0, MOST), j: Int & Range(0, MOST)): Float {
+  ((i + j) * (i + j + 1) / 2 + i + 1).to_float()
+}
+
+// A times v.
+fn times(v: List<Float> & Length(0, MOST), n: Int & Range(1, MOST)): List<Float> & Length(0, MOST) {
+  let mut result: List<Float> & Length(0, MOST) = []
+
+  loop (let i: Int & Range(0, n - 1)) {
+    let mut sum = 0.0
+
+    loop (let j: Int & Range(0, n - 1)) {
+      sum = sum + v.get(j).unwrap_or(0.0) / denominator(i, j)
+    }
+
+    result = result.add(sum)
+  }
+
+  result
+}
+
+// A's transpose times v.
+fn transposed_times(v: List<Float> & Length(0, MOST), n: Int & Range(1, MOST)): List<Float> & Length(0, MOST) {
+  let mut result: List<Float> & Length(0, MOST) = []
+
+  loop (let i: Int & Range(0, n - 1)) {
+    let mut sum = 0.0
+
+    loop (let j: Int & Range(0, n - 1)) {
+      sum = sum + v.get(j).unwrap_or(0.0) / denominator(j, i)
+    }
+
+    result = result.add(sum)
+  }
+
+  result
+}
+
+// The norm of A's first n rows and columns, after ten rounds.
+fn spectral_norm(n: Int & Range(1, MOST)): Float {
+  let mut u: List<Float> & Length(0, MOST) = []
+
+  loop (let i: Int & Range(1, n)) {
+    u = u.add(1.0)
+  }
+
+  let mut v: List<Float> & Length(0, MOST) = []
+
+  loop (let round: Int & Range(1, 10)) {
+    v = transposed_times(times(u, n), n)
+    u = transposed_times(times(v, n), n)
+  }
+
+  let mut vbv = 0.0
+  let mut vv = 0.0
+
+  loop (let i: Int & Range(0, n - 1)) {
+    let ui = u.get(i).unwrap_or(0.0)
+    let vi = v.get(i).unwrap_or(0.0)
+    vbv = vbv + ui * vi
+    vv = vv + vi * vi
+  }
+
+  sqrt(vbv / vv)
+}
+
+fn main() {
+  let n = arguments().get(0).unwrap_or("100").to_int().unwrap_or(100)
+  print("{spectral_norm(n):.9}")
+}
